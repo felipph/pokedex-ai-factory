@@ -1,0 +1,72 @@
+<section aria-labelledby="catalog-title" [attr.aria-busy]="view() === 'loading'">
+  <h2 id="catalog-title">Catálogo</h2>
+
+  <div class="toolbar">
+    <search>
+      <form (submit)="onSearch($event)">
+        <div class="field">
+          <label for="pokemon-query">Nome ou número</label>
+          <input
+            id="pokemon-query"
+            name="q"
+            type="search"
+            [value]="draftQuery()"
+            (input)="onDraft($event)"
+          />
+        </div>
+        <button type="submit">Buscar</button>
+      </form>
+    </search>
+
+    <div class="field">
+      <label for="pokemon-type">Tipo</label>
+      <select id="pokemon-type" name="type" [value]="type()" (change)="onType($event)">
+        <option value="">Todos os tipos</option>
+        @for (typeName of types(); track typeName) {
+          <option [value]="typeName">{{ typeName }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @switch (view()) {
+    @case ('error') {
+      <p class="message error" role="alert">Não foi possível carregar o catálogo.</p>
+    }
+    @case ('loading') {
+      <p class="message" role="status">Carregando catálogo.</p>
+    }
+    @case ('unsynced') {
+      <p class="message" role="status">Nenhum Pokémon sincronizado.</p>
+    }
+    @case ('empty') {
+      <p class="message" role="status">Nenhum Pokémon encontrado.</p>
+    }
+    @case ('list') {
+      <ul class="grid">
+        @for (item of items(); track item.nationalNumber) {
+          <li>
+            <a [routerLink]="['/pokemon', item.nationalNumber]">
+              <img [src]="item.imageUrl" alt="" />
+              <span class="number">#{{ item.nationalNumber }}</span>
+              <span class="name">{{ item.name }}</span>
+              <ul class="types">
+                @for (typeName of item.types; track $index) {
+                  <li>{{ typeName }}</li>
+                }
+              </ul>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (showPager()) {
+    <nav aria-label="Paginação">
+      <button type="button" (click)="previous()" [disabled]="pageIndex() === 0">Anterior</button>
+      <span>Página {{ pageIndex() + 1 }}</span>
+      <button type="button" (click)="next()" [disabled]="!hasNext()">Próxima</button>
+    </nav>
+  }
+</section>
