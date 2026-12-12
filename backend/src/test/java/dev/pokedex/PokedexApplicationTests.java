@@ -33,9 +33,10 @@ class PokedexApplicationTests {
     @Test
     void applicationStartsAndAppliesCatalogMigration() {
         assertThat(entityManagerFactory.isOpen()).isTrue();
-        assertThat(flyway.info().applied()).hasSize(2);
+        assertThat(flyway.info().applied()).hasSize(3);
         assertThat(flyway.info().applied()[0].getVersion().getVersion()).isEqualTo("1");
         assertThat(flyway.info().applied()[1].getVersion().getVersion()).isEqualTo("2");
+        assertThat(flyway.info().applied()[2].getVersion().getVersion()).isEqualTo("3");
         assertThat(environment.getProperty("pokedex.sync.default-limit", Integer.class)).isEqualTo(151);
         assertThat(environment.getProperty("pokedex.pokeapi.base-url")).isEqualTo("https://pokeapi.co");
     }

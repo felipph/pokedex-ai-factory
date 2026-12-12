@@ -1,6 +1,7 @@
 package dev.pokedex.sync;
 
 import jakarta.annotation.PreDestroy;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
@@ -43,7 +44,8 @@ class SyncService {
 
     private void execute(ResolvedLimit limit) {
         try {
-            publisher.publishSuccess(pokeApiClient.fetch(limit));
+            List<ImportedPokemon> imported = pokeApiClient.fetch(limit);
+            publisher.publishSuccess(imported, pokeApiClient.fetchTypeChart());
         } catch (RuntimeException exception) {
             log.warn("Catalog sync failed ({})", exception.getClass().getSimpleName());
             publisher.markError(SyncFailedException.MESSAGE);

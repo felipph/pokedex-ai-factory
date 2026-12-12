@@ -6,9 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.pokedex.catalog.Pokemon;
 import dev.pokedex.catalog.PokemonAbilityRepository;
+import dev.pokedex.catalog.PokemonEncounterRepository;
+import dev.pokedex.catalog.PokemonEncounterVersionRepository;
+import dev.pokedex.catalog.PokemonMoveRepository;
 import dev.pokedex.catalog.PokemonRepository;
 import dev.pokedex.catalog.PokemonStatRepository;
 import dev.pokedex.catalog.PokemonTypeRepository;
+import dev.pokedex.catalog.TypeMatchupRepository;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -58,6 +62,18 @@ abstract class AbstractSyncApiTests {
     protected PokemonAbilityRepository pokemonAbilityRepository;
 
     @Autowired
+    protected PokemonMoveRepository pokemonMoveRepository;
+
+    @Autowired
+    protected PokemonEncounterRepository pokemonEncounterRepository;
+
+    @Autowired
+    protected PokemonEncounterVersionRepository pokemonEncounterVersionRepository;
+
+    @Autowired
+    protected TypeMatchupRepository typeMatchupRepository;
+
+    @Autowired
     protected SyncStateRepository syncStateRepository;
 
     protected FakePokeApi fake;
@@ -69,6 +85,10 @@ abstract class AbstractSyncApiTests {
 
     @BeforeEach
     void resetCatalogAndPokeApi() {
+        pokemonEncounterVersionRepository.deleteAllInBatch();
+        pokemonEncounterRepository.deleteAllInBatch();
+        pokemonMoveRepository.deleteAllInBatch();
+        typeMatchupRepository.deleteAllInBatch();
         pokemonAbilityRepository.deleteAllInBatch();
         pokemonStatRepository.deleteAllInBatch();
         pokemonTypeRepository.deleteAllInBatch();
