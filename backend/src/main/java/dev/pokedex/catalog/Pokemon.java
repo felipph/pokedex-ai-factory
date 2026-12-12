@@ -4,6 +4,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "pokemon")
@@ -21,6 +23,10 @@ public class Pokemon {
 
     @Column(name = "image_content_type", nullable = false, length = 255)
     private String imageContentType;
+
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    @Column(name = "generation")
+    private Integer generation;
 
     public Integer getNationalNumber() {
         return nationalNumber;
@@ -52,5 +58,13 @@ public class Pokemon {
 
     public void setImageContentType(String imageContentType) {
         this.imageContentType = imageContentType;
+    }
+
+    public Integer getGeneration() {
+        return generation;
+    }
+
+    public void setGeneration(Integer generation) {
+        this.generation = generation;
     }
 }
