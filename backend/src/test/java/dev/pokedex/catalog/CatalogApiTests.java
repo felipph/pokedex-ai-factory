@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,8 +50,24 @@ class CatalogApiTests {
     @Autowired
     private PokemonAbilityRepository pokemonAbilityRepository;
 
+    @Autowired
+    private PokemonMoveRepository pokemonMoveRepository;
+
+    @Autowired
+    private PokemonEncounterRepository pokemonEncounterRepository;
+
+    @Autowired
+    private PokemonEncounterVersionRepository pokemonEncounterVersionRepository;
+
+    @Autowired
+    private TypeMatchupRepository typeMatchupRepository;
+
     @BeforeEach
     void seedCatalog() {
+        pokemonEncounterVersionRepository.deleteAllInBatch();
+        pokemonEncounterRepository.deleteAllInBatch();
+        pokemonMoveRepository.deleteAllInBatch();
+        typeMatchupRepository.deleteAllInBatch();
         pokemonAbilityRepository.deleteAllInBatch();
         pokemonStatRepository.deleteAllInBatch();
         pokemonTypeRepository.deleteAllInBatch();
@@ -273,7 +291,170 @@ class CatalogApiTests {
     }
 
     @Test
+    void generationFilterCombinesWithTypeAndRejectsOutOfRangeValues() throws Exception {
+        setGeneration(1, 1);
+        setGeneration(25, 1);
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.items[*].nationalNumber", contains(1, 25)))
+                .andExpect(jsonPath("$.items[0].generation").value(1))
+                .andExpect(jsonPath("$.items[1].generation").value(1));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "1").param("type", "electric"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].nationalNumber").value(25))
+                .andExpect(jsonPath("$.items[0].generation").value(1));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(25));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O parâmetro generation deve estar entre 1 e 9."));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "10"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O parâmetro generation deve estar entre 1 e 9."));
+
+        mockMvc.perform(get("/api/pokemon").param("generation", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O parâmetro generation é inválido."));
+
+        mockMvc.perform(get("/api/pokemon/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generation").value(1));
+
+        mockMvc.perform(get("/api/pokemon/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generation").value(nullValue()));
+    }
+
+    @Test
+    void generationsAreTheDistinctValuesPresentInTheCatalog() throws Exception {
+        mockMvc.perform(get("/api/pokemon/generations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        setGeneration(25, 2);
+        setGeneration(1, 1);
+        setGeneration(16, 1);
+
+        mockMvc.perform(get("/api/pokemon/generations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", contains(1, 2)));
+    }
+
+    @Test
+    void detailReturnsMovesEncountersAndEffectivenessFromPostgres() throws Exception {
+        saveMove(1, 1, "tackle", 1, "normal", 40, "physical");
+        saveMove(1, 2, "vine-whip", 13, "grass", 45, "physical");
+        saveEncounter(1, 1, "pallet-town-area", "kanto", 50);
+        saveVersion(1, 1, "red");
+        saveVersion(1, 1, "blue");
+        saveEncounter(1, 2, "safari-zone-area", "hoenn", 30);
+        saveVersion(1, 2, "yellow");
+        saveVersion(1, 2, "red");
+        saveMatchup("grass", "grass", "0.5");
+        saveMatchup("grass", "poison", "0.5");
+        saveMatchup("water", "grass", "2");
+        saveMatchup("water", "poison", "2");
+        saveMatchup("ghost", "grass", "0");
+        saveMatchup("ghost", "poison", "1");
+
+        mockMvc.perform(get("/api/pokemon/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moves", hasSize(2)))
+                .andExpect(jsonPath("$.moves[0].name").value("tackle"))
+                .andExpect(jsonPath("$.moves[0].level").value(1))
+                .andExpect(jsonPath("$.moves[0].type").value("normal"))
+                .andExpect(jsonPath("$.moves[0].power").value(40))
+                .andExpect(jsonPath("$.moves[0].damageClass").value("physical"))
+                .andExpect(jsonPath("$.moves[1].name").value("vine-whip"))
+                .andExpect(jsonPath("$.moves[1].level").value(13))
+                .andExpect(jsonPath("$.encounters", hasSize(2)))
+                .andExpect(jsonPath("$.encounters[0].locationArea").value("pallet-town-area"))
+                .andExpect(jsonPath("$.encounters[0].region").value("kanto"))
+                .andExpect(jsonPath("$.encounters[0].versionNames", contains("blue", "red")))
+                .andExpect(jsonPath("$.encounters[0].maxChance").value(50))
+                .andExpect(jsonPath("$.encounters[1].locationArea").value("safari-zone-area"))
+                .andExpect(jsonPath("$.encounters[1].region").value("hoenn"))
+                .andExpect(jsonPath("$.encounters[1].versionNames", contains("red", "yellow")))
+                .andExpect(jsonPath("$.encounters[1].maxChance").value(30))
+                .andExpect(jsonPath("$.effectiveness", hasSize(18)))
+                .andExpect(jsonPath("$.effectiveness[?(@.type=='grass')].multiplier", contains(0.25)))
+                .andExpect(jsonPath("$.effectiveness[?(@.type=='water')].multiplier", contains(4)))
+                .andExpect(jsonPath("$.effectiveness[?(@.type=='ghost')].multiplier", contains(0)));
+
+        mockMvc.perform(get("/api/pokemon").param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].moves").doesNotExist())
+                .andExpect(jsonPath("$.items[0].encounters").doesNotExist())
+                .andExpect(jsonPath("$.items[0].effectiveness").doesNotExist());
+    }
+
+    @Test
+    void detailWithoutATypeChartOrChildrenReturnsEmptyArrays() throws Exception {
+        mockMvc.perform(get("/api/pokemon/25"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moves", hasSize(0)))
+                .andExpect(jsonPath("$.encounters", hasSize(0)))
+                .andExpect(jsonPath("$.effectiveness", hasSize(0)))
+                .andExpect(jsonPath("$.stats", hasSize(6)))
+                .andExpect(jsonPath("$.abilities", hasSize(2)));
+
+        mockMvc.perform(get("/api/pokemon/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moves", hasSize(0)))
+                .andExpect(jsonPath("$.encounters", hasSize(0)))
+                .andExpect(jsonPath("$.effectiveness", hasSize(0)));
+    }
+
+    @Test
+    void detailWithThreeTypesOrNoTypesReturnsEmptyEffectiveness() throws Exception {
+        savePokemon(30, "typeless", "image/png", bytes(30));
+        PokemonType third = new PokemonType();
+        third.setId(slotId(1, 3));
+        third.setName("flying");
+        pokemonTypeRepository.saveAndFlush(third);
+        saveMatchup("water", "grass", "2");
+
+        mockMvc.perform(get("/api/pokemon/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.effectiveness", hasSize(0)))
+                .andExpect(jsonPath("$.types", contains("grass", "poison", "flying")));
+
+        mockMvc.perform(get("/api/pokemon/30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.types", hasSize(0)))
+                .andExpect(jsonPath("$.effectiveness", hasSize(0)))
+                .andExpect(jsonPath("$.moves", hasSize(0)))
+                .andExpect(jsonPath("$.encounters", hasSize(0)));
+    }
+
+    @Test
     void emptyCatalogReturns200() throws Exception {
+        pokemonEncounterVersionRepository.deleteAllInBatch();
+        pokemonEncounterRepository.deleteAllInBatch();
+        pokemonMoveRepository.deleteAllInBatch();
+        typeMatchupRepository.deleteAllInBatch();
         pokemonAbilityRepository.deleteAllInBatch();
         pokemonStatRepository.deleteAllInBatch();
         pokemonTypeRepository.deleteAllInBatch();
@@ -288,6 +469,10 @@ class CatalogApiTests {
                 .andExpect(jsonPath("$.items", hasSize(0)));
 
         mockMvc.perform(get("/api/pokemon/types"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/pokemon/generations"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
@@ -359,6 +544,53 @@ class CatalogApiTests {
         ability.setName(name);
         ability.setHidden(hidden);
         pokemonAbilityRepository.saveAndFlush(ability);
+    }
+
+    private void setGeneration(int number, int generation) {
+        Pokemon pokemon = pokemonRepository.findById(number).orElseThrow();
+        pokemon.setGeneration(generation);
+        pokemonRepository.saveAndFlush(pokemon);
+    }
+
+    private void saveMove(
+            int number, int slot, String name, int level, String type, Integer power, String damageClass) {
+        PokemonMove move = new PokemonMove();
+        move.setId(slotId(number, slot));
+        move.setName(name);
+        move.setLevel(level);
+        move.setType(type);
+        move.setPower(power);
+        move.setDamageClass(damageClass);
+        pokemonMoveRepository.saveAndFlush(move);
+    }
+
+    private void saveEncounter(int number, int slot, String locationArea, String region, int maxChance) {
+        PokemonEncounter encounter = new PokemonEncounter();
+        encounter.setId(slotId(number, slot));
+        encounter.setLocationArea(locationArea);
+        encounter.setRegion(region);
+        encounter.setMaxChance(maxChance);
+        pokemonEncounterRepository.saveAndFlush(encounter);
+    }
+
+    private void saveVersion(int number, int slot, String versionName) {
+        EncounterVersionId id = new EncounterVersionId();
+        id.setNationalNumber(number);
+        id.setSlot(slot);
+        id.setVersionName(versionName);
+        PokemonEncounterVersion version = new PokemonEncounterVersion();
+        version.setId(id);
+        pokemonEncounterVersionRepository.saveAndFlush(version);
+    }
+
+    private void saveMatchup(String attacking, String defending, String multiplier) {
+        TypeMatchupId id = new TypeMatchupId();
+        id.setAttackingType(attacking);
+        id.setDefendingType(defending);
+        TypeMatchup matchup = new TypeMatchup();
+        matchup.setId(id);
+        matchup.setMultiplier(new BigDecimal(multiplier));
+        typeMatchupRepository.saveAndFlush(matchup);
     }
 
     private static CatalogSlotId slotId(int number, int slot) {

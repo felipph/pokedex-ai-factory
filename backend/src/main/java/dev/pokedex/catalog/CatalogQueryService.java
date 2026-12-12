@@ -1,5 +1,6 @@
 package dev.pokedex.catalog;
 
+import dev.pokedex.catalog.TypeEffectivenessCalculator.Matchup;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,26 +18,42 @@ public class CatalogQueryService {
 
     static final int PAGE_SIZE = 20;
     static final String NEGATIVE_PAGE_MESSAGE = "O parâmetro page não pode ser negativo.";
+    static final String INVALID_GENERATION_MESSAGE = "O parâmetro generation deve estar entre 1 e 9.";
 
     private final PokemonRepository pokemonRepository;
     private final PokemonTypeRepository pokemonTypeRepository;
     private final PokemonStatRepository pokemonStatRepository;
     private final PokemonAbilityRepository pokemonAbilityRepository;
+    private final PokemonMoveRepository pokemonMoveRepository;
+    private final PokemonEncounterRepository pokemonEncounterRepository;
+    private final PokemonEncounterVersionRepository pokemonEncounterVersionRepository;
+    private final TypeMatchupRepository typeMatchupRepository;
 
     public CatalogQueryService(
             PokemonRepository pokemonRepository,
             PokemonTypeRepository pokemonTypeRepository,
             PokemonStatRepository pokemonStatRepository,
-            PokemonAbilityRepository pokemonAbilityRepository) {
+            PokemonAbilityRepository pokemonAbilityRepository,
+            PokemonMoveRepository pokemonMoveRepository,
+            PokemonEncounterRepository pokemonEncounterRepository,
+            PokemonEncounterVersionRepository pokemonEncounterVersionRepository,
+            TypeMatchupRepository typeMatchupRepository) {
         this.pokemonRepository = pokemonRepository;
         this.pokemonTypeRepository = pokemonTypeRepository;
         this.pokemonStatRepository = pokemonStatRepository;
         this.pokemonAbilityRepository = pokemonAbilityRepository;
+        this.pokemonMoveRepository = pokemonMoveRepository;
+        this.pokemonEncounterRepository = pokemonEncounterRepository;
+        this.pokemonEncounterVersionRepository = pokemonEncounterVersionRepository;
+        this.typeMatchupRepository = typeMatchupRepository;
     }
 
-    public PokemonPageResponse list(int page, String q, String type) {
+    public PokemonPageResponse list(int page, String q, String type, Integer generation) {
         if (page < 0) {
             throw new InvalidPageException(NEGATIVE_PAGE_MESSAGE);
+        }
+        if (generation != null && (generation < 1 || generation > 9)) {
+            throw new InvalidGenerationException(INVALID_GENERATION_MESSAGE);
         }
         String term = blankToNull(q);
         String typeName = blankToNull(type);
@@ -54,13 +71,17 @@ public class CatalogQueryService {
             namePattern = toLikePattern(term);
         }
         Page<Pokemon> result = pokemonRepository.findAll(
-                PokemonSpecifications.matching(nationalNumber, namePattern, typeName),
+                PokemonSpecifications.matching(nationalNumber, namePattern, typeName, generation),
                 PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Direction.ASC, "nationalNumber")));
         return toPage(result);
     }
 
     public List<String> types() {
         return pokemonTypeRepository.findDistinctNames();
+    }
+
+    public List<Integer> generations() {
+        return pokemonRepository.findDistinctGenerations();
     }
 
     public PokemonDetailResponse detail(int nationalNumber) {
@@ -80,7 +101,54 @@ public class CatalogQueryService {
                 types,
                 stats,
                 abilities,
-                imageUrl(nationalNumber));
+                imageUrl(nationalNumber),
+                pokemon.getGeneration(),
+                moves(nationalNumber),
+                encounters(nationalNumber),
+                effectiveness(types));
+    }
+
+    private List<MoveResponse> moves(int nationalNumber) {
+        return pokemonMoveRepository.findByIdNationalNumberOrderByIdSlotAsc(nationalNumber).stream()
+                .map(move -> new MoveResponse(
+                        move.getName(), move.getLevel(), move.getType(), move.getPower(), move.getDamageClass()))
+                .toList();
+    }
+
+    private List<EncounterResponse> encounters(int nationalNumber) {
+        Map<Integer, List<String>> namesBySlot = new LinkedHashMap<>();
+        for (PokemonEncounterVersion version :
+                pokemonEncounterVersionRepository.findByIdNationalNumberOrderByIdSlotAscIdVersionNameAsc(
+                        nationalNumber)) {
+            namesBySlot
+                    .computeIfAbsent(version.getId().getSlot(), ignored -> new ArrayList<>())
+                    .add(version.getId().getVersionName());
+        }
+        return pokemonEncounterRepository.findByIdNationalNumberOrderByIdSlotAsc(nationalNumber).stream()
+                .map(encounter -> new EncounterResponse(
+                        encounter.getLocationArea(),
+                        encounter.getRegion(),
+                        List.copyOf(namesBySlot.getOrDefault(encounter.getId().getSlot(), List.of())),
+                        encounter.getMaxChance()))
+                .toList();
+    }
+
+    private List<EffectivenessResponse> effectiveness(List<String> types) {
+        List<TypeMatchup> matchups = typeMatchupRepository.findAll();
+        if (matchups.isEmpty()) {
+            return List.of();
+        }
+        try {
+            List<Matchup> rows = matchups.stream()
+                    .map(row -> new Matchup(
+                            row.getId().getAttackingType(), row.getId().getDefendingType(), row.getMultiplier()))
+                    .toList();
+            return TypeEffectivenessCalculator.calculate(types, rows).stream()
+                    .map(row -> new EffectivenessResponse(row.type(), row.multiplier()))
+                    .toList();
+        } catch (IllegalArgumentException exception) {
+            return List.of();
+        }
     }
 
     public CatalogImage image(int nationalNumber) {
@@ -99,7 +167,8 @@ public class CatalogQueryService {
                         pokemon.getNationalNumber(),
                         pokemon.getName(),
                         typesByNumber.getOrDefault(pokemon.getNationalNumber(), List.of()),
-                        imageUrl(pokemon.getNationalNumber())))
+                        imageUrl(pokemon.getNationalNumber()),
+                        pokemon.getGeneration()))
                 .toList();
         return new PokemonPageResponse(
                 result.getNumber(),

@@ -9,7 +9,8 @@ import org.springframework.data.jpa.domain.Specification;
 
 final class PokemonSpecifications {
 
-    static Specification<Pokemon> matching(Integer nationalNumber, String namePattern, String typeName) {
+    static Specification<Pokemon> matching(
+            Integer nationalNumber, String namePattern, String typeName, Integer generation) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (nationalNumber != null) {
@@ -17,6 +18,9 @@ final class PokemonSpecifications {
             }
             if (namePattern != null) {
                 predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), namePattern, '\\'));
+            }
+            if (generation != null) {
+                predicates.add(criteriaBuilder.equal(root.get("generation"), generation));
             }
             if (typeName != null) {
                 Subquery<Integer> types = query.subquery(Integer.class);

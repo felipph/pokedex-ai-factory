@@ -23,13 +23,19 @@ public class PokemonController {
     public PokemonPageResponse list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) String type) {
-        return catalogQueryService.list(page, q, type);
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer generation) {
+        return catalogQueryService.list(page, q, type, generation);
     }
 
     @GetMapping("/types")
     public List<String> types() {
         return catalogQueryService.types();
+    }
+
+    @GetMapping("/generations")
+    public List<Integer> generations() {
+        return catalogQueryService.generations();
     }
 
     @GetMapping("/{nationalNumber}")
