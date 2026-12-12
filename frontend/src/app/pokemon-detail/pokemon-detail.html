@@ -1,0 +1,56 @@
+<section aria-labelledby="detail-title" [attr.aria-busy]="view() === 'loading'">
+  <a routerLink="/">Voltar</a>
+
+  @switch (view()) {
+    @case ('loading') {
+      <h2 id="detail-title">Detalhe</h2>
+      <p class="message" role="status">Carregando Pokémon.</p>
+    }
+    @case ('error') {
+      <h2 id="detail-title">Detalhe</h2>
+      <p class="message error" role="alert">Não foi possível carregar o Pokémon.</p>
+    }
+    @case ('missing') {
+      <h2 id="detail-title">Detalhe</h2>
+      <p class="message" role="status">Pokémon não encontrado.</p>
+    }
+    @case ('ready') {
+      @if (pokemon(); as detail) {
+        <article class="layout">
+          <img [src]="detail.imageUrl" alt="" />
+          <div>
+            <h2 id="detail-title">
+              <span class="number">#{{ detail.nationalNumber }}</span>
+              <span class="name">{{ detail.name }}</span>
+            </h2>
+            <ul class="types">
+              @for (typeName of detail.types; track $index) {
+                <li>{{ typeName }}</li>
+              }
+            </ul>
+            <h3>Atributos</h3>
+            <dl>
+              @for (stat of detail.stats; track $index) {
+                <div class="stat">
+                  <dt>{{ statLabel(stat.name) }}</dt>
+                  <dd>{{ stat.value }}</dd>
+                </div>
+              }
+            </dl>
+            <h3>Habilidades</h3>
+            <ul class="abilities">
+              @for (ability of detail.abilities; track $index) {
+                <li>
+                  {{ ability.name }}
+                  @if (ability.hidden) {
+                    <span class="hidden">Oculta</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        </article>
+      }
+    }
+  }
+</section>
