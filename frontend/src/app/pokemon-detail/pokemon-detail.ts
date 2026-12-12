@@ -6,6 +6,7 @@ import {
   PokemonApiService,
   type PokemonDetail as PokemonDetailData,
 } from '../core/pokemon-api.service';
+import { typeBadgeColors } from '../core/type-badge';
 
 type DetailView = 'loading' | 'error' | 'missing' | 'ready';
 
@@ -42,6 +43,7 @@ export class PokemonDetail {
   private generation = 0;
 
   protected readonly pokemon = signal<PokemonDetailData | null>(null);
+  protected readonly badgeColors = typeBadgeColors;
 
   protected readonly view = computed<DetailView>(() => {
     if (this.notFound()) {

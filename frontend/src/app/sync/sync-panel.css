@@ -1,13 +1,15 @@
 :host {
   display: block;
   margin-bottom: 1.5rem;
+  color: var(--ink, inherit);
 }
 
 section {
-  border: 1px solid #d6d3d1;
+  border: 1px solid var(--line, #d6d3d1);
   border-radius: 0.5rem;
   padding: 1rem;
-  background: #fff;
+  background: var(--panel, #fff);
+  color: inherit;
 }
 
 h2 {
@@ -54,16 +56,16 @@ input {
   width: 100%;
   box-sizing: border-box;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #d6d3d1;
-  background: #fff;
-  color: inherit;
+  border: 1px solid var(--line, #d6d3d1);
+  background: var(--panel, #fff);
+  color: var(--ink, inherit);
 }
 
 button {
   padding: 0.5rem 1rem;
-  border: 1px solid #1c1917;
-  background: #1c1917;
-  color: #fafaf9;
+  border: 1px solid var(--control-bg, #1c1917);
+  background: var(--control-bg, #1c1917);
+  color: var(--control-ink, #fafaf9);
   cursor: pointer;
 }
 
@@ -75,7 +77,7 @@ input:disabled {
 
 input:focus-visible,
 button:focus-visible {
-  outline: 2px solid #1c1917;
+  outline: 2px solid var(--focus, #1c1917);
   outline-offset: 2px;
 }
 
@@ -86,7 +88,7 @@ button:focus-visible {
 }
 
 .sync-error {
-  color: #9f1239;
+  color: var(--danger, #9f1239);
 }
 
 .sync-error + .sync-error,

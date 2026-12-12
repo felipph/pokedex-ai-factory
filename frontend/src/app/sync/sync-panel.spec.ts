@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { SyncStatus } from '../core/pokemon-api.service';
+import { SyncActivity } from './sync-activity';
 import { SyncCatalogRefresh } from './sync-catalog-refresh';
 import { SyncPanel } from './sync-panel';
 import { SYNC_POLL_INTERVAL_MS, SYNC_STATUS_POLL } from './sync-status-poll';
@@ -202,6 +203,7 @@ describe('SyncPanel', () => {
 
     expect(button().disabled).toBe(true);
     expect(text()).toContain('Sincronização em andamento.');
+    expect(TestBed.inject(SyncActivity).running()).toBe(true);
     expect(notices).toBe(0);
 
     poll.next(0);
@@ -219,6 +221,7 @@ describe('SyncPanel', () => {
     expect(view().querySelector('time')?.getAttribute('datetime')).toBe(finishedAt);
     expect(text()).toContain('151 Pokémon importados.');
     expect(button().disabled).toBe(false);
+    expect(TestBed.inject(SyncActivity).running()).toBe(false);
     expect(notices).toBe(1);
 
     poll.next(2);
@@ -366,6 +369,7 @@ describe('SyncPanel', () => {
     await settle();
 
     expect(text()).toContain('Sincronização em andamento.');
+    expect(TestBed.inject(SyncActivity).running()).toBe(true);
     expect(text()).toContain('Falha ao consultar.');
     expect(text()).not.toContain('O catálogo ainda não foi sincronizado.');
     expect(button().disabled).toBe(true);

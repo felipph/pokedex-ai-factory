@@ -51,8 +51,26 @@ describe('PokemonApiService', () => {
       (request) => request.method === 'GET' && request.url === '/api/pokemon',
     );
     expect(req.request.urlWithParams).toBe('/api/pokemon?page=0&q=pika&type=electric');
+    expect(req.request.params.has('generation')).toBe(false);
     req.flush(page);
     expect(body).toEqual(page);
+  });
+
+  it('sends generation only for a specific generation', () => {
+    service.list(0, '', '', '5').subscribe();
+    const filtered = http.expectOne(
+      (request) => request.method === 'GET' && request.url === '/api/pokemon',
+    );
+    expect(filtered.request.urlWithParams).toBe('/api/pokemon?page=0&q=&type=&generation=5');
+    filtered.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+
+    service.list(1, 'pika', 'electric', 'all').subscribe();
+    const all = http.expectOne(
+      (request) => request.method === 'GET' && request.url === '/api/pokemon',
+    );
+    expect(all.request.params.has('generation')).toBe(false);
+    expect(all.request.params.get('page')).toBe('1');
+    all.flush({ page: 1, size: 20, totalElements: 0, totalPages: 0, items: [] });
   });
 
   it('requests one pokemon by national number', () => {

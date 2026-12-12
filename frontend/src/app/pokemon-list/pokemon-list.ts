@@ -2,6 +2,8 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PokemonApiService, PokemonPage } from '../core/pokemon-api.service';
+import { typeBadgeColors } from '../core/type-badge';
+import { GenerationSelection } from '../generation/generation';
 import { SyncCatalogRefresh } from '../sync/sync-catalog-refresh';
 
 type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
@@ -16,6 +18,7 @@ export class PokemonList {
   private readonly api = inject(PokemonApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly syncRefresh = inject(SyncCatalogRefresh);
+  private readonly generations = inject(GenerationSelection);
 
   private readonly loading = signal(true);
   private readonly listError = signal(false);
@@ -29,6 +32,7 @@ export class PokemonList {
   protected readonly draftQuery = signal('');
   protected readonly type = signal('');
   protected readonly pageIndex = signal(0);
+  protected readonly badgeColors = typeBadgeColors;
 
   protected readonly items = computed(() => this.pageData()?.items ?? []);
 
@@ -61,6 +65,10 @@ export class PokemonList {
   constructor() {
     this.loadTypes();
     this.loadPage();
+    this.generations.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.pageIndex.set(0);
+      this.loadPage();
+    });
     this.syncRefresh.refreshed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.pageIndex.set(0);
       this.loadTypes();
@@ -118,23 +126,24 @@ export class PokemonList {
   }
 
   private loadPage(): void {
-    const generation = ++this.listGeneration;
+    const requestId = ++this.listGeneration;
     this.loading.set(true);
     this.listError.set(false);
 
+    const selected = this.generations.current();
     this.api
-      .list(this.pageIndex(), this.query(), this.type())
+      .list(this.pageIndex(), this.query(), this.type(), selected === 'all' ? null : selected)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
-          if (generation !== this.listGeneration) {
+          if (requestId !== this.listGeneration) {
             return;
           }
           this.pageData.set(page);
           this.loading.set(false);
         },
         error: () => {
-          if (generation !== this.listGeneration) {
+          if (requestId !== this.listGeneration) {
             return;
           }
           this.pageData.set(null);

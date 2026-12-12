@@ -91,13 +91,31 @@ function syncBody(state: SyncState) {
   return { state, finishedAt: null, message: null, importedCount: null };
 }
 
-function catalogItems(q: string, type: string): CatalogItem[] {
+function inGeneration(nationalNumber: number, generation: string): boolean {
+  switch (generation) {
+    case '1':
+      return nationalNumber >= 1 && nationalNumber <= 151;
+    case '2':
+      return nationalNumber >= 152 && nationalNumber <= 251;
+    case '3':
+      return nationalNumber >= 252 && nationalNumber <= 386;
+    case '4':
+      return nationalNumber >= 387 && nationalNumber <= 493;
+    case '5':
+      return nationalNumber >= 494;
+    default:
+      return true;
+  }
+}
+
+function catalogItems(q: string, type: string, generation: string): CatalogItem[] {
   let items = q === 'pika' ? [PIKACHU] : q === '' ? FIRST_PAGE : [];
+  items = items.filter((entry) => inGeneration(entry.nationalNumber, generation));
   if (type === '') {
     return items;
   }
   if (q === '' && type === 'electric') {
-    return [PIKACHU];
+    return [PIKACHU].filter((entry) => inGeneration(entry.nationalNumber, generation));
   }
   return items.filter((entry) => entry.types.includes(type));
 }
@@ -147,7 +165,8 @@ export async function installCatalogApi(page: Page, forbidden: string[]): Promis
     if (path === '/api/pokemon' && method === 'GET') {
       const q = url.searchParams.get('q') ?? '';
       const type = url.searchParams.get('type') ?? '';
-      await fulfillJson(route, pageOf(catalogItems(q, type)));
+      const generation = url.searchParams.get('generation') ?? '';
+      await fulfillJson(route, pageOf(catalogItems(q, type, generation)));
       return;
     }
 

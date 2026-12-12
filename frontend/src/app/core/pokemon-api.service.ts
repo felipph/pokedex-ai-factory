@@ -49,8 +49,11 @@ export interface SyncStatus {
 export class PokemonApiService {
   private readonly http = inject(HttpClient);
 
-  list(page: number, q: string, type: string): Observable<PokemonPage> {
-    const params = new HttpParams().set('page', page).set('q', q).set('type', type);
+  list(page: number, q: string, type: string, generation?: string | null): Observable<PokemonPage> {
+    let params = new HttpParams().set('page', page).set('q', q).set('type', type);
+    if (generation != null && generation !== '' && generation !== 'all') {
+      params = params.set('generation', generation);
+    }
     return this.http.get<PokemonPage>('/api/pokemon', { params });
   }
 

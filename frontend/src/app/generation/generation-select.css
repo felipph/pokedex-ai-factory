@@ -1,0 +1,64 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.generation {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.generation-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 28%);
+  cursor: pointer;
+}
+
+label span {
+  overflow-wrap: anywhere;
+}
+
+input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--focus, #fff);
+}
+
+label:has(input:checked) {
+  outline: 2px solid #fff;
+  background: rgb(0 0 0 / 48%);
+}
+
+label:has(input:focus-visible) {
+  outline: 2px solid var(--focus, #fff);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  label {
+    flex: 1 1 calc(50% - 0.4rem);
+  }
+}
