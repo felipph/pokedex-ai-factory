@@ -1,0 +1,11 @@
+# Configuração do projeto para o herdr-dev-os
+[plane]
+project = "Pokedex"
+
+[git]
+base_branch = "main"
+
+[commands]
+test = "cd backend && mvn test && cd ../frontend && npm test"
+lint = ""
+build = ""
