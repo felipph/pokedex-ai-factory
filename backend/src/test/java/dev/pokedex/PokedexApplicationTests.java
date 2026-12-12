@@ -31,9 +31,10 @@ class PokedexApplicationTests {
     private Environment environment;
 
     @Test
-    void applicationJpaAndFlywayStartWithoutMigrations() {
+    void applicationStartsAndAppliesCatalogMigration() {
         assertThat(entityManagerFactory.isOpen()).isTrue();
-        assertThat(flyway.info().applied()).isEmpty();
+        assertThat(flyway.info().applied()).hasSize(1);
+        assertThat(flyway.info().applied()[0].getVersion().getVersion()).isEqualTo("1");
         assertThat(environment.getProperty("pokedex.sync.default-limit", Integer.class)).isEqualTo(151);
         assertThat(environment.getProperty("pokedex.pokeapi.base-url")).isEqualTo("https://pokeapi.co");
     }
