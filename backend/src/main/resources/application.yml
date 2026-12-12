@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pokedex}
+    username: ${SPRING_DATASOURCE_USERNAME:pokedex}
+    password: ${SPRING_DATASOURCE_PASSWORD:pokedex}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    fail-on-missing-locations: false
+
+pokedex:
+  sync:
+    default-limit: ${POKEDEX_SYNC_LIMIT:151}
+  pokeapi:
+    base-url: ${POKEDEX_POKEAPI_BASE_URL:https://pokeapi.co}
