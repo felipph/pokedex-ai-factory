@@ -1,0 +1,57 @@
+package dev.pokedex.sync;
+
+import jakarta.annotation.PreDestroy;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+@Service
+class SyncService {
+
+    private static final Logger log = LoggerFactory.getLogger(SyncService.class);
+
+    private final SyncLimitResolver limitResolver;
+    private final SyncPublisher publisher;
+    private final PokeApiClient pokeApiClient;
+    private final Object admission = new Object();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "pokedex-sync");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    SyncService(SyncLimitResolver limitResolver, SyncPublisher publisher, PokeApiClient pokeApiClient) {
+        this.limitResolver = limitResolver;
+        this.publisher = publisher;
+        this.pokeApiClient = pokeApiClient;
+    }
+
+    SyncResponse current() {
+        return publisher.current();
+    }
+
+    SyncResponse start(String rawLimit) {
+        ResolvedLimit limit = limitResolver.resolve(rawLimit);
+        synchronized (admission) {
+            SyncResponse running = publisher.beginRunning();
+            executor.execute(() -> execute(limit));
+            return running;
+        }
+    }
+
+    private void execute(ResolvedLimit limit) {
+        try {
+            publisher.publishSuccess(pokeApiClient.fetch(limit));
+        } catch (RuntimeException exception) {
+            log.warn("Catalog sync failed ({})", exception.getClass().getSimpleName());
+            publisher.markError(SyncFailedException.MESSAGE);
+        }
+    }
+
+    @PreDestroy
+    void shutdown() {
+        executor.shutdownNow();
+    }
+}
