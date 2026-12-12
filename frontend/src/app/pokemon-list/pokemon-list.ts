@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PokemonApiService, PokemonPage } from '../core/pokemon-api.service';
+import { SyncCatalogRefresh } from '../sync/sync-catalog-refresh';
 
 type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
 
@@ -14,6 +15,7 @@ type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
 export class PokemonList {
   private readonly api = inject(PokemonApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly syncRefresh = inject(SyncCatalogRefresh);
 
   private readonly loading = signal(true);
   private readonly listError = signal(false);
@@ -59,6 +61,11 @@ export class PokemonList {
   constructor() {
     this.loadTypes();
     this.loadPage();
+    this.syncRefresh.refreshed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.pageIndex.set(0);
+      this.loadTypes();
+      this.loadPage();
+    });
   }
 
   protected onDraft(event: Event): void {
