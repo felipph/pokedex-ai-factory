@@ -1,4 +1,63 @@
-<section aria-labelledby="sync-panel-title">
+<section aria-labelledby="sync-panel-title" [attr.aria-busy]="syncDisabled() ? 'true' : null">
   <h2 id="sync-panel-title">Sincronização</h2>
-  <p>Painel ainda sem ação de sincronizar.</p>
+
+  <form (submit)="onSubmit($event)">
+    <div class="sync-controls">
+      <div class="sync-field">
+        <label for="sync-limit">Limite</label>
+        <input
+          id="sync-limit"
+          name="limit"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Padrão: 151"
+          [value]="limit()"
+          [disabled]="limitDisabled()"
+          [attr.aria-invalid]="actionError() ? 'true' : null"
+          [attr.aria-describedby]="'sync-status'"
+          [attr.aria-errormessage]="actionError() ? 'sync-action-error' : null"
+          (input)="onLimit($event)"
+        />
+      </div>
+      <button type="submit" [disabled]="syncDisabled()">Sincronizar</button>
+    </div>
+  </form>
+
+  <div id="sync-status" role="status" aria-live="polite">
+    @if (status() === null && loadError() === null) {
+      <p>Carregando o status da sincronização.</p>
+    }
+    @if (loadError(); as error) {
+      <p class="sync-error">{{ error }}</p>
+    }
+    @if (status(); as current) {
+      @switch (current.state) {
+        @case ('IDLE') {
+          <p>O catálogo ainda não foi sincronizado.</p>
+        }
+        @case ('RUNNING') {
+          <p>Sincronização em andamento.</p>
+        }
+        @case ('SUCCESS') {
+          <p>
+            Sincronização concluída.
+            @if (finishedAtLabel()) {
+              <time [attr.datetime]="current.finishedAt">{{ finishedAtLabel() }}</time>
+            }
+          </p>
+          @if (importedLabel(); as imported) {
+            <p>{{ imported }}</p>
+          }
+        }
+        @case ('ERROR') {
+          <p class="sync-error">{{ current.message || 'A sincronização falhou.' }}</p>
+        }
+      }
+    }
+  </div>
+
+  @if (actionError(); as error) {
+    <p id="sync-action-error" class="sync-error" role="alert">{{ error }}</p>
+  }
 </section>
