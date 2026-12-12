@@ -1,23 +1,43 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 
+function flushCatalog(http: HttpTestingController): void {
+  for (const req of http.match((request) => request.url.startsWith('/api/'))) {
+    if (req.request.url === '/api/pokemon/types') {
+      req.flush([]);
+      continue;
+    }
+    req.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+  }
+}
+
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
-  it('should create the app', () => {
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('should create the app', async () => {
     const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    flushCatalog(TestBed.inject(HttpTestingController));
     expect(fixture.componentInstance).toBeTruthy();
   });
 
   it('renders the Pokédex title, the sync panel above the outlet', async () => {
     const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    flushCatalog(TestBed.inject(HttpTestingController));
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     const title = compiled.querySelector('h1');
