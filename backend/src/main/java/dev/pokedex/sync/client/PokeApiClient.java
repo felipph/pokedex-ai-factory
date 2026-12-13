@@ -78,6 +78,7 @@ public class PokeApiClient {
             "rock",
             "steel",
             "water");
+    public static final int TYPE_COUNT = CANONICAL_TYPES.size();
     private static final Set<String> CANONICAL_TYPE_SET = Set.copyOf(CANONICAL_TYPES);
     private static final Map<String, Integer> GENERATION_NUMBERS = Map.of(
             "generation-i", 1,
@@ -98,11 +99,12 @@ public class PokeApiClient {
         this.baseUrl = stripTrailingSlash(baseUrl);
     }
 
-    public List<ImportedPokemon> fetch(ResolvedLimit limit) {
+    public List<ImportedPokemon> fetch(ResolvedLimit limit, FetchProgressListener listener) {
         PokedexDocument pokedex = getJson(baseUrl + "/api/v2/pokedex/1", PokedexDocument.class);
         List<PokedexEntry> entries = new ArrayList<>(Objects.requireNonNullElse(pokedex.pokemonEntries(), List.of()));
         entries.sort(Comparator.comparingInt(PokedexEntry::entryNumber));
         List<PokedexEntry> selected = List.copyOf(entries.subList(0, limit.limitTo(entries.size())));
+        listener.started(selected.size() + TYPE_COUNT);
         FetchCache cache = new FetchCache();
         ExecutorService pool = Executors.newFixedThreadPool(CONCURRENCY, runnable -> {
             Thread thread = new Thread(runnable, "pokedex-pokeapi");
@@ -111,7 +113,11 @@ public class PokeApiClient {
         });
         try {
             List<CompletableFuture<ImportedPokemon>> futures = selected.stream()
-                    .map(entry -> CompletableFuture.supplyAsync(() -> fetchOne(entry, cache), pool))
+                    .map(entry -> CompletableFuture.supplyAsync(() -> {
+                        ImportedPokemon imported = fetchOne(entry, cache);
+                        listener.advanced();
+                        return imported;
+                    }, pool))
                     .toList();
             List<ImportedPokemon> imported = new ArrayList<>(futures.size());
             for (CompletableFuture<ImportedPokemon> future : futures) {
@@ -129,11 +135,12 @@ public class PokeApiClient {
         }
     }
 
-    public List<TypeMatchupRow> fetchTypeChart() {
+    public List<TypeMatchupRow> fetchTypeChart(FetchProgressListener listener) {
         List<TypeMatchupRow> rows = new ArrayList<>(CANONICAL_TYPES.size() * CANONICAL_TYPES.size());
         for (String defending : CANONICAL_TYPES) {
             TypeChartDocument document = getJson(baseUrl + "/api/v2/type/" + defending, TypeChartDocument.class);
             rows.addAll(rowsFor(defending, document));
+            listener.advanced();
         }
         return List.copyOf(rows);
     }

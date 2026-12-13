@@ -50,7 +50,9 @@ final class FakePokeApi extends Dispatcher {
     private final Map<Integer, String> generationNames = new ConcurrentHashMap<>();
     private final Set<String> movesWithoutType = ConcurrentHashMap.newKeySet();
     private final Set<Integer> encounterEntries = ConcurrentHashMap.newKeySet();
-    private CountDownLatch hold;
+    private CountDownLatch pokedexHold;
+    private CountDownLatch speciesHold;
+    private int heldSpeciesEntry = -1;
     private int failingEntry = -1;
     private int failureStatus = 500;
     private int remainingFailures;
@@ -64,13 +66,22 @@ final class FakePokeApi extends Dispatcher {
     }
 
     void holdPokedex() {
-        hold = new CountDownLatch(1);
+        pokedexHold = new CountDownLatch(1);
+    }
+
+    void holdSpecies(int entry) {
+        heldSpeciesEntry = entry;
+        speciesHold = new CountDownLatch(1);
     }
 
     void release() {
-        CountDownLatch latch = hold;
-        if (latch != null) {
-            latch.countDown();
+        CountDownLatch pokedex = pokedexHold;
+        if (pokedex != null) {
+            pokedex.countDown();
+        }
+        CountDownLatch species = speciesHold;
+        if (species != null) {
+            species.countDown();
         }
     }
 
@@ -163,7 +174,7 @@ final class FakePokeApi extends Dispatcher {
     }
 
     private MockResponse pokedex() throws InterruptedException {
-        CountDownLatch latch = hold;
+        CountDownLatch latch = pokedexHold;
         if (latch != null) {
             latch.await(30, TimeUnit.SECONDS);
         }
@@ -176,7 +187,13 @@ final class FakePokeApi extends Dispatcher {
                 """.formatted(baseUrl, baseUrl, baseUrl));
     }
 
-    private MockResponse species(int entry) {
+    private MockResponse species(int entry) throws InterruptedException {
+        if (entry == heldSpeciesEntry) {
+            CountDownLatch latch = speciesHold;
+            if (latch != null) {
+                latch.await(30, TimeUnit.SECONDS);
+            }
+        }
         if (entry == failingEntry && remainingFailures > 0) {
             remainingFailures--;
             return new MockResponse().setResponseCode(failureStatus);
