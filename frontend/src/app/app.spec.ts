@@ -60,7 +60,7 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('renders the Pokédex title, the sync panel above the outlet', async () => {
+  it('renders the Pokédex shell without the sync form', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     flushInitialRequests(http);
@@ -69,15 +69,14 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     const title = compiled.querySelector('h1');
-    const panel = compiled.querySelector('app-sync-panel');
     const outlet = compiled.querySelector('router-outlet');
 
     expect(title?.textContent).toContain('Pokédex');
-    expect(panel).not.toBeNull();
     expect(outlet).not.toBeNull();
-    expect(panel!.compareDocumentPosition(outlet!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(compiled.querySelector('app-sync-page')).toBeNull();
+    expect(compiled.querySelector('#sync-limit')).toBeNull();
+    expect(compiled.querySelector('a.sync-indicator')).toBeNull();
+    expect(compiled.textContent).not.toContain('Sincronizar');
     const dex = compiled.querySelector('main.dex');
     expect(dex?.getAttribute('data-gen')).toBeNull();
     expect(dex?.classList.contains('is-syncing')).toBe(false);
@@ -104,7 +103,11 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-pokemon-list')).not.toBeNull();
+    expect(compiled.querySelector('#sync-limit')).toBeNull();
     expect(compiled.querySelector('main.dex')?.classList.contains('is-syncing')).toBe(true);
+    const link = compiled.querySelector('a.sync-indicator');
+    expect(link?.getAttribute('href')).toBe('/sync');
+    expect(link?.getAttribute('aria-label')).toBe('Sincronização em andamento. Abrir Sync.');
 
     const gen1 = compiled.querySelector('#generation-1') as HTMLInputElement;
     gen1.checked = true;

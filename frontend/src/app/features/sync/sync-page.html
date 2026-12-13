@@ -1,4 +1,8 @@
-<section aria-labelledby="sync-panel-title" [attr.aria-busy]="syncDisabled() ? 'true' : null">
+<section
+  class="dex-page"
+  aria-labelledby="sync-panel-title"
+  [attr.aria-busy]="syncDisabled() ? 'true' : null"
+>
   <h2 id="sync-panel-title">Sincronização</h2>
 
   <form (submit)="onSubmit($event)">
@@ -37,7 +41,31 @@
           <p>O catálogo ainda não foi sincronizado.</p>
         }
         @case ('RUNNING') {
-          <p>Sincronização em andamento.</p>
+          <p>
+            @if (phaseLabel(); as label) {
+              <span>Sincronização em andamento: {{ label }}.</span>
+            } @else {
+              <span>Sincronização em andamento.</span>
+            }
+          </p>
+          <div
+            class="sync-progress"
+            role="progressbar"
+            aria-label="Progresso da sincronização"
+            [class.is-indeterminate]="percent() === null"
+            [attr.aria-valuemin]="percent() === null ? null : 0"
+            [attr.aria-valuemax]="percent() === null ? null : 100"
+            [attr.aria-valuenow]="percent()"
+            [attr.aria-valuetext]="progressText()"
+          >
+            <span
+              class="sync-progress-fill"
+              [style.width.%]="percent() === null ? null : percent()"
+            ></span>
+          </div>
+          @if (progressText(); as progress) {
+            <p>{{ progress }}</p>
+          }
         }
         @case ('SUCCESS') {
           <p>

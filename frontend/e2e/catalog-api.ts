@@ -96,15 +96,20 @@ function pageOf(items: CatalogItem[]) {
 }
 
 function syncBody(state: SyncState) {
+  const progress =
+    state === 'RUNNING'
+      ? { phase: 'LISTING_SPECIES', processed: 0, total: 0 }
+      : { phase: null, processed: null, total: null };
   if (state === 'SUCCESS') {
     return {
       state,
       finishedAt: '2026-12-12T21:00:00.000Z',
       message: null,
       importedCount: 20,
+      ...progress,
     };
   }
-  return { state, finishedAt: null, message: null, importedCount: null };
+  return { state, finishedAt: null, message: null, importedCount: null, ...progress };
 }
 
 /** Inclusive national-number bounds. `generation` is an exact match, as on the backend. */

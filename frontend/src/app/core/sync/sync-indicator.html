@@ -1,0 +1,24 @@
+@if (running()) {
+  <a
+    class="dex-lights sync-indicator is-on"
+    routerLink="/sync"
+    aria-label="Sincronização em andamento. Abrir Sync."
+    rel="noopener noreferrer"
+  >
+    <span class="led led-lens"></span>
+    <span class="led-indicators">
+      <span class="led led-red"></span>
+      <span class="led led-yellow"></span>
+      <span class="led led-green"></span>
+    </span>
+  </a>
+} @else {
+  <div class="dex-lights sync-indicator" aria-hidden="true">
+    <span class="led led-lens"></span>
+    <span class="led-indicators">
+      <span class="led led-red"></span>
+      <span class="led led-yellow"></span>
+      <span class="led led-green"></span>
+    </span>
+  </div>
+}

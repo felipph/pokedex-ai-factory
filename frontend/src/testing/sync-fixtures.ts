@@ -6,6 +6,9 @@ export function syncStatus(over?: Partial<SyncStatus>): SyncStatus {
     finishedAt: null,
     message: null,
     importedCount: null,
+    phase: null,
+    processed: null,
+    total: null,
     ...over,
   };
 }

@@ -1,13 +1,6 @@
 <main class="dex" [attr.data-gen]="dataGen()" [class.is-syncing]="syncing()">
   <header class="dex-top">
-    <div class="dex-lights" aria-hidden="true">
-      <span class="led led-lens"></span>
-      <span class="led-indicators">
-        <span class="led led-red"></span>
-        <span class="led led-yellow"></span>
-        <span class="led led-green"></span>
-      </span>
-    </div>
+    <app-sync-indicator />
     <div class="dex-title">
       <h1>Pokédex</h1>
       <app-generation-select />
@@ -18,7 +11,6 @@
 
   <div class="dex-screen">
     <div class="dex-bezel">
-      <app-sync-panel></app-sync-panel>
       <router-outlet></router-outlet>
     </div>
   </div>

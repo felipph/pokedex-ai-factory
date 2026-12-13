@@ -2,11 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { SyncActivity } from '../../core/sync/sync-activity';
 import { SyncCatalogRefresh } from '../../core/sync/sync-catalog-refresh';
-import { SYNC_POLL_INTERVAL_MS, SYNC_STATUS_POLL } from '../../core/sync/sync-status-poll';
+import { SYNC_STATUS_POLL } from '../../core/sync/sync-status-poll';
+import { SyncStatusStore } from '../../core/sync/sync-status.store';
 import { syncStatus } from '../../../testing/sync-fixtures';
-import { SyncPanel } from './sync-panel';
+import { SyncPage } from './sync-page';
 
 const idle = syncStatus();
 const running = syncStatus({ state: 'RUNNING' });
@@ -17,17 +17,17 @@ const success = syncStatus({
   importedCount: 151,
 });
 
-describe('SyncPanel', () => {
+describe('SyncPage', () => {
   let poll: Subject<number>;
   let http: HttpTestingController;
-  let fixture: ComponentFixture<SyncPanel>;
+  let fixture: ComponentFixture<SyncPage>;
   let notices: number;
 
   beforeEach(async () => {
     poll = new Subject<number>();
     notices = 0;
     await TestBed.configureTestingModule({
-      imports: [SyncPanel],
+      imports: [SyncPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -36,7 +36,7 @@ describe('SyncPanel', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SyncCatalogRefresh).refreshed$.subscribe(() => notices++);
-    fixture = TestBed.createComponent(SyncPanel);
+    fixture = TestBed.createComponent(SyncPage);
     fixture.detectChanges();
   });
 
@@ -189,7 +189,7 @@ describe('SyncPanel', () => {
 
     expect(button().disabled).toBe(true);
     expect(text()).toContain('Sincronização em andamento.');
-    expect(TestBed.inject(SyncActivity).running()).toBe(true);
+    expect(TestBed.inject(SyncStatusStore).running()).toBe(true);
     expect(notices).toBe(0);
 
     poll.next(0);
@@ -207,7 +207,7 @@ describe('SyncPanel', () => {
     expect(view().querySelector('time')?.getAttribute('datetime')).toBe(finishedAt);
     expect(text()).toContain('151 Pokémon importados.');
     expect(button().disabled).toBe(false);
-    expect(TestBed.inject(SyncActivity).running()).toBe(false);
+    expect(TestBed.inject(SyncStatusStore).running()).toBe(false);
     expect(notices).toBe(1);
 
     poll.next(2);
@@ -355,7 +355,7 @@ describe('SyncPanel', () => {
     await settle();
 
     expect(text()).toContain('Sincronização em andamento.');
-    expect(TestBed.inject(SyncActivity).running()).toBe(true);
+    expect(TestBed.inject(SyncStatusStore).running()).toBe(true);
     expect(text()).toContain('Falha ao consultar.');
     expect(text()).not.toContain('O catálogo ainda não foi sincronizado.');
     expect(button().disabled).toBe(true);
@@ -366,27 +366,69 @@ describe('SyncPanel', () => {
     expect(text()).not.toContain('Falha ao consultar.');
     expect(notices).toBe(1);
   });
-});
 
-describe('SYNC_STATUS_POLL', () => {
-  afterEach(() => {
-    vi.useRealTimers();
+  it('shows the phase label and an indeterminate bar while the total is unknown', async () => {
+    statusGet().flush(
+      syncStatus({
+        state: 'RUNNING',
+        phase: 'LISTING_SPECIES',
+        processed: 0,
+        total: 0,
+      }),
+    );
+    await settle();
+
+    expect(text()).toContain('Sincronização em andamento: Listando espécies.');
+    const bar = view().querySelector('[role="progressbar"]');
+    expect(bar?.getAttribute('aria-label')).toBe('Progresso da sincronização');
+    expect(bar?.hasAttribute('aria-valuenow')).toBe(false);
+    expect(bar?.classList.contains('is-indeterminate')).toBe(true);
+    expect(text()).not.toContain('%');
+    expect(button().disabled).toBe(true);
   });
 
-  it('ticks every 2 seconds', () => {
-    vi.useFakeTimers();
-    TestBed.configureTestingModule({});
-    const ticks = TestBed.inject(SYNC_STATUS_POLL);
-    const seen: number[] = [];
-    const subscription = ticks.subscribe((value) => seen.push(value));
+  it('raises aria-valuenow across polls and then shows the imported count', async () => {
+    statusGet().flush(
+      syncStatus({
+        state: 'RUNNING',
+        phase: 'FETCHING_POKEMON',
+        processed: 0,
+        total: 20,
+      }),
+    );
+    await settle();
 
-    vi.advanceTimersByTime(SYNC_POLL_INTERVAL_MS - 1);
-    expect(seen).toEqual([]);
-    vi.advanceTimersByTime(1);
-    expect(seen).toEqual([0]);
-    vi.advanceTimersByTime(SYNC_POLL_INTERVAL_MS);
-    expect(seen).toEqual([0, 1]);
+    const bar = () => {
+      const found = view().querySelector('[role="progressbar"]');
+      if (!(found instanceof HTMLElement)) {
+        throw new Error('progress bar missing');
+      }
+      return found;
+    };
+    expect(text()).toContain('Sincronização em andamento: Baixando Pokémon.');
+    expect(bar().getAttribute('aria-valuenow')).toBe('0');
+    expect(bar().getAttribute('aria-valuetext')).toBe('0% (0 de 20)');
+    expect(text()).toContain('0% (0 de 20)');
 
-    subscription.unsubscribe();
+    poll.next(0);
+    statusGet().flush(
+      syncStatus({
+        state: 'RUNNING',
+        phase: 'FETCHING_POKEMON',
+        processed: 5,
+        total: 20,
+      }),
+    );
+    await settle();
+    expect(bar().getAttribute('aria-valuenow')).toBe('25');
+    expect(text()).toContain('25% (5 de 20)');
+
+    poll.next(1);
+    statusGet().flush(success);
+    await settle();
+    expect(view().querySelector('[role="progressbar"]')).toBeNull();
+    expect(text()).toContain('Sincronização concluída.');
+    expect(text()).toContain('151 Pokémon importados.');
+    expect(notices).toBe(1);
   });
 });
