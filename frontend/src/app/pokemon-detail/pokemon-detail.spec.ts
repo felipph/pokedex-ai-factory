@@ -106,22 +106,27 @@ describe('PokemonDetail', () => {
     const abilities = [...compiled.querySelectorAll('.abilities li')];
     const back = compiled.querySelector('a') as HTMLAnchorElement;
 
-    expect(compiled.querySelector('.number')?.textContent).toContain('#1');
+    expect(compiled.querySelector('.number')?.textContent).toContain('#001');
+    expect(compiled.querySelector('.generation')?.textContent).toContain('Geração desconhecida');
     expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
     expect(compiled.querySelector('.types')?.textContent).toContain('grass');
     expect(compiled.querySelector('.types')?.textContent).toContain('poison');
     const badges = [...compiled.querySelectorAll('.type-badge')];
     expect(badges.map((badge) => badge.getAttribute('data-type'))).toEqual(['grass', 'poison']);
     expect((badges[0] as HTMLElement).style.backgroundColor).not.toBe('');
-    expect(labels).toEqual([
-      'PS',
-      'Ataque',
-      'Defesa',
-      'Ataque Especial',
-      'Defesa Especial',
-      'Velocidade',
-    ]);
+    expect(labels).toEqual(['PS', 'Ataque', 'Defesa', 'Atq. Esp.', 'Def. Esp.', 'Velocidade']);
     expect(values).toEqual(['45', '49', '49', '65', '65', '45']);
+    const meters = [...compiled.querySelectorAll('[role="meter"]')];
+    expect(meters).toHaveLength(6);
+    expect(meters[0].getAttribute('aria-valuenow')).toBe('45');
+    expect(meters[0].getAttribute('aria-valuemin')).toBe('0');
+    expect(meters[0].getAttribute('aria-valuemax')).toBe('255');
+    expect(meters[0].getAttribute('aria-label')).toBe('PS');
+    const width = (index: number) =>
+      parseFloat((meters[index].querySelector('.stat-fill') as HTMLElement).style.width);
+    expect(width(0)).toBeGreaterThan(0);
+    expect(width(0)).toBeLessThan(width(3));
+    expect(width(3)).toBeLessThan(100);
     expect(compiled.textContent).not.toContain('special-attack');
     expect(compiled.textContent).not.toContain('special-defense');
     expect(abilities[0].textContent).toContain('overgrow');
@@ -253,5 +258,220 @@ describe('PokemonDetail', () => {
     await settle();
     expect(harness.routeNativeElement?.textContent).toContain('charizard');
     expect(harness.routeNativeElement?.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('moves between sections from the keyboard and shows empty enrichment', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    const tablist = compiled.querySelector('[role="tablist"]') as HTMLElement;
+    tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true }));
+    await settle();
+    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
+      'Visão geral',
+    );
+
+    tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
+    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('tab-matchups');
+    expect(document.activeElement?.id).toBe('tab-matchups');
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain(
+      'Matriz de tipos indisponível.',
+    );
+
+    tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await settle();
+    expect(compiled.textContent).toContain('Nenhum local de encontro.');
+
+    (compiled.querySelector('#tab-moves') as HTMLButtonElement).click();
+    await settle();
+    expect(compiled.textContent).toContain('Nenhum golpe por nível.');
+    expect(compiled.querySelector('#move-query')).toBeNull();
+
+    tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    await settle();
+    expect(compiled.querySelector('h3')?.textContent).toContain('Atributos');
+  });
+
+  it('shows the chart, the level-up moves and the offline regional map', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush({
+      ...bulbasaur,
+      generation: 1,
+      moves: [
+        { name: 'vine-whip', level: 7, type: 'grass', power: 45, damageClass: 'physical' },
+        { name: 'tackle', level: 1, type: 'normal', power: 40, damageClass: 'physical' },
+        { name: 'growl', level: 1, type: null, power: null, damageClass: null },
+      ],
+      encounters: [
+        {
+          locationArea: 'pallet-town-area',
+          region: 'kanto',
+          versionNames: ['red', 'blue'],
+          maxChance: 100,
+        },
+        {
+          locationArea: 'viridian-forest-area',
+          region: 'kanto',
+          versionNames: ['yellow'],
+          maxChance: 20,
+        },
+        {
+          locationArea: 'national-park-area',
+          region: 'johto',
+          versionNames: ['gold'],
+          maxChance: 5,
+        },
+      ],
+      effectiveness: [
+        { type: 'bug', multiplier: 4 },
+        { type: 'fire', multiplier: 2 },
+        { type: 'water', multiplier: 2 },
+        { type: 'grass', multiplier: 0.25 },
+        { type: 'ground', multiplier: 0 },
+        { type: 'normal', multiplier: 1 },
+      ],
+    });
+    await settle();
+
+    expect(compiled.querySelector('.generation')?.textContent).toContain('Geração 1');
+    expect(compiled.querySelector('.number')?.textContent).toContain('#001');
+
+    (compiled.querySelector('#tab-matchups') as HTMLButtonElement).click();
+    await settle();
+    expect(compiled.textContent).toContain('Fraquezas 4×');
+    expect(compiled.textContent).toContain('Nenhuma.');
+    expect(compiled.textContent).not.toContain('normal');
+    const bug = compiled.querySelector('[data-type="bug"]') as HTMLElement;
+    expect(bug.textContent).toContain('bug');
+    expect(bug.style.backgroundColor).not.toBe('');
+    const weakness = [...compiled.querySelectorAll('h3')].map((heading) => heading.textContent);
+    expect(weakness).toEqual([
+      'Fraquezas 4×',
+      'Fraquezas 2×',
+      'Resistências 0,5×',
+      'Resistências 0,25×',
+      'Imunidades 0×',
+    ]);
+
+    (compiled.querySelector('#tab-moves') as HTMLButtonElement).click();
+    await settle();
+    const cells = [...compiled.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(cells[0]).toContain('Lv. 1');
+    expect(cells[0]).toContain('Growl');
+    expect(cells[0]).toContain('—');
+    expect(cells[1]).toContain('Tackle');
+    expect(cells[1]).toContain('40');
+    expect(cells[1]).toContain('Físico');
+    expect(cells[2]).toContain('Vine Whip');
+    expect(cells[2]).toContain('grass');
+
+    const search = compiled.querySelector('#move-query') as HTMLInputElement;
+    search.value = 'vine whip';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(compiled.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(compiled.textContent).toContain('Vine Whip');
+    expect(compiled.textContent).not.toContain('Tackle');
+
+    search.value = 'zzz';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain(
+      'Nenhum golpe encontrado.',
+    );
+
+    (compiled.querySelector('#tab-encounters') as HTMLButtonElement).click();
+    await settle();
+    const stage = compiled.querySelector('.map-stage') as HTMLElement;
+    expect(stage.classList.contains('is-kanto')).toBe(true);
+    expect(stage.getAttribute('aria-label')).toContain('Kanto');
+    expect(stage.innerHTML).not.toContain('http');
+    expect(stage.querySelector('image')).toBeNull();
+    expect(compiled.querySelectorAll('.pin')).toHaveLength(2);
+    expect(compiled.textContent).toContain('Pallet Town');
+    expect(compiled.textContent).toContain('Red, Blue');
+    expect(compiled.textContent).toContain('100%');
+
+    const pallet = compiled.querySelector('.place') as HTMLButtonElement;
+    pallet.dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
+    expect(compiled.querySelector('.map-tip')?.textContent).toContain('100%');
+    expect(compiled.querySelector('.pin')?.getAttribute('aria-describedby')).toBe('map-tip');
+    pallet.dispatchEvent(new MouseEvent('mouseleave'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')).toBeNull();
+
+    pallet.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
+    pallet.dispatchEvent(new FocusEvent('blur'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')).toBeNull();
+
+    pallet.click();
+    await settle();
+    expect(pallet.getAttribute('aria-pressed')).toBe('true');
+    expect(compiled.querySelector('.pin.is-active')).not.toBeNull();
+    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
+    pallet.click();
+    await settle();
+    expect(pallet.getAttribute('aria-pressed')).toBe('false');
+    expect(compiled.querySelector('.map-tip')).toBeNull();
+
+    const pin = compiled.querySelector('.pin') as HTMLButtonElement;
+    pin.dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
+    pin.dispatchEvent(new MouseEvent('mouseleave'));
+    await settle();
+    expect(compiled.querySelector('.map-tip')).toBeNull();
+    pin.focus();
+    await settle();
+    expect(compiled.querySelector('.map-tip')).not.toBeNull();
+    pin.blur();
+    await settle();
+
+    const johto = [...compiled.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Johto'),
+    ) as HTMLButtonElement;
+    johto.click();
+    await settle();
+    expect(johto.getAttribute('aria-pressed')).toBe('true');
+    const fallback = compiled.querySelector('.map-stage') as HTMLElement;
+    expect(fallback.classList.contains('is-fallback')).toBe(true);
+    expect(fallback.classList.contains('is-kanto')).toBe(false);
+    expect(compiled.textContent).toContain('National Park');
+    expect(compiled.textContent).not.toContain('Pallet Town');
+    expect(compiled.querySelector('.region-caption')?.textContent).toContain('Johto');
+    expect(compiled.querySelectorAll('.pin')).toHaveLength(1);
+  });
+
+  it('names the only region on the map', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush({
+      ...bulbasaur,
+      generation: 1,
+      encounters: [
+        {
+          locationArea: 'pallet-town-area',
+          region: 'kanto',
+          versionNames: ['red'],
+          maxChance: 50,
+        },
+      ],
+    });
+    await settle();
+
+    (compiled.querySelector('#tab-encounters') as HTMLButtonElement).click();
+    await settle();
+    expect(compiled.querySelector('.region-name')?.textContent).toContain('Kanto');
+    expect(compiled.querySelector('[aria-label="Região do mapa"]')).toBeNull();
+    expect(compiled.querySelector('.map-stage')?.getAttribute('aria-label')).toBe(
+      'Mapa de Kanto com 1 ponto',
+    );
   });
 });

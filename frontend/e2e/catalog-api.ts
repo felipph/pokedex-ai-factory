@@ -54,6 +54,22 @@ const PIKACHU_DETAIL = {
     { name: 'lightning-rod', hidden: true },
   ],
   imageUrl: '/api/pokemon/25/image',
+  generation: 1,
+  moves: [{ name: 'thunder-shock', level: 1, type: 'electric', power: 40, damageClass: 'special' }],
+  encounters: [
+    {
+      locationArea: 'viridian-forest-area',
+      region: 'kanto',
+      versionNames: ['yellow'],
+      maxChance: 20,
+    },
+  ],
+  effectiveness: [
+    { type: 'ground', multiplier: 2 },
+    { type: 'electric', multiplier: 0.5 },
+    { type: 'flying', multiplier: 0.5 },
+    { type: 'steel', multiplier: 0.5 },
+  ],
 };
 
 const TYPES = ['bug', 'electric', 'fire', 'flying', 'grass', 'normal', 'poison', 'water'];
