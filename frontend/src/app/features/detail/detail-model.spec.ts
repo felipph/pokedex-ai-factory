@@ -1,11 +1,10 @@
 import {
   damageLabel,
-  encounterPins,
+  encountersIn,
   formatNationalNumber,
   generationLabel,
   groupEffectiveness,
   hasChart,
-  mapKind,
   nextTab,
   orderedMoves,
   parseDetailPage,
@@ -127,26 +126,26 @@ describe('detail model', () => {
     expect(orderedMoves(moves, 'missing')).toEqual([]);
   });
 
-  it('pins known Kanto places, separates route 1 from route 10, and nudges duplicates', () => {
-    const pins = encounterPins(
+  it('lists encounters of the active region ordered by location area', () => {
+    const places = encountersIn(
       [
         {
-          locationArea: 'pallet-town-area',
+          locationArea: 'viridian-forest-area',
           region: 'kanto',
+          versionNames: ['yellow'],
+          maxChance: 20,
+        },
+        {
+          locationArea: 'pallet-town-area',
+          region: 'Kanto',
           versionNames: ['red', 'blue'],
           maxChance: 100,
         },
         {
           locationArea: 'pallet-town-area',
-          region: 'Kanto',
+          region: 'kanto',
           versionNames: [],
           maxChance: 10,
-        },
-        {
-          locationArea: 'kanto-route-1-area',
-          region: 'kanto',
-          versionNames: ['yellow'],
-          maxChance: 20,
         },
         {
           locationArea: 'kanto-route-10-area',
@@ -155,57 +154,53 @@ describe('detail model', () => {
           maxChance: 15,
         },
         {
-          locationArea: 'cerulean-cave-b1f',
+          locationArea: 'kanto-route-1-area',
           region: 'kanto',
-          versionNames: ['red'],
-          maxChance: 5,
+          versionNames: ['yellow'],
+          maxChance: 20,
         },
         {
-          locationArea: 'cerulean-city-area',
-          region: 'kanto',
-          versionNames: ['red'],
-          maxChance: 30,
+          locationArea: 'national-park-area',
+          region: 'johto',
+          versionNames: ['gold'],
+          maxChance: 5,
         },
       ],
       'kanto',
     );
 
-    expect(pins.map((pin) => [pin.label, pin.x, pin.y, pin.versions])).toEqual([
-      ['Pallet Town', 26, 78, 'Red, Blue'],
-      ['Pallet Town', 31, 81, 'Versão desconhecida'],
-      ['Rota 1', 25, 70, 'Yellow'],
-      ['Rota 10', 84, 34, 'Red'],
-      ['Cerulean Cave B1f', 70, 10, 'Red'],
-      ['Cerulean City', 64, 18, 'Red'],
+    expect(places.map((place) => [place.label, place.chance, place.versions])).toEqual([
+      ['Rota 1', 20, 'yellow'],
+      ['Rota 10', 15, 'red'],
+      ['Pallet Town', 100, 'red, blue'],
+      ['Pallet Town', 10, 'desconhecida'],
+      ['Viridian Forest', 20, 'yellow'],
     ]);
-    expect(pins[0].aria).toContain('chance 100%');
-    expect(mapKind('kanto')).toBe('kanto');
+    expect(
+      encountersIn(
+        [
+          {
+            locationArea: 'national-park-area',
+            region: 'johto',
+            versionNames: ['gold'],
+            maxChance: 5,
+          },
+        ],
+        'johto',
+      ).map((place) => place.label),
+    ).toEqual(['National Park']);
   });
 
-  it('uses a regional ring outside Kanto and drops a null region', () => {
-    expect(encounterPins(null, null)).toEqual([]);
-    expect(encounterPins(null, 'kanto')).toEqual([]);
-    expect(encounterPins([], 'kanto')).toEqual([]);
-    const pins = encounterPins(
-      [
-        {
-          locationArea: 'pallet-town-area',
-          region: 'johto',
-          versionNames: ['gold'],
-          maxChance: 5,
-        },
-        {
-          locationArea: 'mystery-spot',
-          region: ' ',
-          versionNames: ['silver'],
-          maxChance: 1,
-        },
-      ],
-      'johto',
-    );
-    expect(pins).toHaveLength(1);
-    expect(pins[0].x).toBe(50);
-    expect(pins[0].y).toBe(28);
+  it('drops encounters outside the region and keeps region order', () => {
+    expect(encountersIn(null, null)).toEqual([]);
+    expect(encountersIn(null, 'kanto')).toEqual([]);
+    expect(encountersIn([], 'kanto')).toEqual([]);
+    expect(
+      encountersIn(
+        [{ locationArea: 'mystery-spot', region: ' ', versionNames: ['silver'], maxChance: 1 }],
+        'kanto',
+      ),
+    ).toEqual([]);
     expect(regionsOf(null)).toEqual([]);
     expect(
       regionsOf([
@@ -215,17 +210,5 @@ describe('detail model', () => {
         { locationArea: 'd', region: 'kanto', versionNames: [], maxChance: 1 },
       ]),
     ).toEqual(['johto', 'desconhecida', 'kanto']);
-    expect(mapKind('johto')).toBe('fallback');
-    expect(mapKind(null)).toBe('fallback');
-  });
-
-  it('places an unknown Kanto area on the plate instead of a city', () => {
-    const pins = encounterPins(
-      [{ locationArea: 'somewhere-weird', region: 'kanto', versionNames: ['red'], maxChance: 1 }],
-      'kanto',
-    );
-    expect(pins[0].x).toBe(50);
-    expect(pins[0].y).toBe(32);
-    expect(pins[0].label).toBe('Somewhere Weird');
   });
 });

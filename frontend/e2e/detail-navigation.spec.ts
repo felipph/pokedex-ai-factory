@@ -34,7 +34,7 @@ test.describe('páginas do detalhe', () => {
       'aria-selected',
       'true',
     );
-    await expect(page.locator('.map-stage')).toBeVisible();
+    await expect(page.locator('.region-map-figure img')).toBeVisible();
 
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/pokemon\/25\?page=encounters$/);

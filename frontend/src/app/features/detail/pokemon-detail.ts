@@ -17,17 +17,17 @@ import { type PokemonDetail as PokemonDetailData } from '../../core/api/catalog.
 import { DexControls } from '../../core/navigation/dex-controls.service';
 import { DexHistory } from '../../core/navigation/dex-history.service';
 import { type DexCommand } from '../../core/navigation/dex-input';
+import { RegionMap } from '../../shared/region-map/region-map';
 import { typeBadgeColors } from '../../shared/type-badge';
 import {
   DETAIL_PAGES,
   STAT_MAX,
   damageLabel,
-  encounterPins,
+  encountersIn,
   formatNationalNumber,
   generationLabel,
   groupEffectiveness,
   hasChart,
-  mapKind,
   nextTab,
   orderedMoves,
   parseDetailPage,
@@ -51,6 +51,7 @@ function nationalNumberFrom(raw: string | null): number | null {
 
 @Component({
   selector: 'app-pokemon-detail',
+  imports: [RegionMap],
   templateUrl: './pokemon-detail.html',
   styleUrl: './pokemon-detail.css',
 })
@@ -77,8 +78,6 @@ export class PokemonDetail {
   protected readonly page = signal<DetailPage>('overview');
   protected readonly moveQuery = signal('');
   protected readonly region = signal<string | null>(null);
-  protected readonly selectedPin = signal<string | null>(null);
-  protected readonly hoveredPin = signal<string | null>(null);
 
   protected readonly badgeColors = typeBadgeColors;
   protected readonly detailPages = DETAIL_PAGES;
@@ -89,7 +88,6 @@ export class PokemonDetail {
   protected readonly barPercent = statBarPercent;
   protected readonly regionText = regionLabel;
   protected readonly categoryText = damageLabel;
-  protected readonly mapKind = mapKind;
 
   protected readonly view = computed<DetailView>(() => {
     if (this.notFound()) {
@@ -118,22 +116,9 @@ export class PokemonDetail {
     }
     return names[0] ?? null;
   });
-  protected readonly pins = computed(() =>
-    encounterPins(this.pokemon()?.encounters, this.activeRegion()),
+  protected readonly places = computed(() =>
+    encountersIn(this.pokemon()?.encounters, this.activeRegion()),
   );
-  protected readonly tooltip = computed(() => {
-    const key = this.hoveredPin() ?? this.selectedPin();
-    return this.pins().find((pin) => pin.key === key) ?? null;
-  });
-  protected readonly mapLabel = computed(() => {
-    const regionName = this.activeRegion();
-    const count = this.pins().length;
-    const points = count === 1 ? 'ponto' : 'pontos';
-    if (regionName == null) {
-      return 'Mapa sem encontros';
-    }
-    return `Mapa de ${regionLabel(regionName)} com ${count} ${points}`;
-  });
 
   constructor() {
     effect(() => {
@@ -202,20 +187,6 @@ export class PokemonDetail {
 
   protected selectRegion(name: string): void {
     this.region.set(name);
-    this.selectedPin.set(null);
-    this.hoveredPin.set(null);
-  }
-
-  protected selectPin(key: string): void {
-    this.selectedPin.set(this.selectedPin() === key ? null : key);
-  }
-
-  protected showPin(key: string): void {
-    this.hoveredPin.set(key);
-  }
-
-  protected hidePin(): void {
-    this.hoveredPin.set(null);
   }
 
   private onCommand(command: DexCommand): boolean {
@@ -291,8 +262,6 @@ export class PokemonDetail {
     this.loading.set(nationalNumber != null);
     this.moveQuery.set('');
     this.region.set(null);
-    this.selectedPin.set(null);
-    this.hoveredPin.set(null);
 
     if (nationalNumber == null) {
       return;

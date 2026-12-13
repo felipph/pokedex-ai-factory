@@ -361,55 +361,17 @@ describe('PokemonDetail', () => {
 
     (compiled.querySelector('#tab-encounters') as HTMLButtonElement).click();
     await settle();
-    const stage = compiled.querySelector('.map-stage') as HTMLElement;
-    expect(stage.classList.contains('is-kanto')).toBe(true);
-    expect(stage.getAttribute('aria-label')).toContain('Kanto');
-    expect(stage.innerHTML).not.toContain('http');
-    expect(stage.querySelector('image')).toBeNull();
-    expect(compiled.querySelectorAll('.pin')).toHaveLength(2);
+    const image = compiled.querySelector('.region-map-figure img') as HTMLImageElement;
+    expect(image.getAttribute('src')).toMatch(/^\/maps\/kanto\./);
+    expect(image.getAttribute('alt')).toBe('Mapa de Kanto');
+    expect(image.getAttribute('src')).not.toContain('http');
+    expect(compiled.querySelector('svg')).toBeNull();
+    expect(compiled.querySelector('.pin')).toBeNull();
     expect(compiled.textContent).toContain('Pallet Town');
-    expect(compiled.textContent).toContain('Red, Blue');
-    expect(compiled.textContent).toContain('100%');
-
-    const pallet = compiled.querySelector('.place') as HTMLButtonElement;
-    pallet.dispatchEvent(new MouseEvent('mouseenter'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
-    expect(compiled.querySelector('.map-tip')?.textContent).toContain('100%');
-    expect(compiled.querySelector('.pin')?.getAttribute('aria-describedby')).toBe('map-tip');
-    pallet.dispatchEvent(new MouseEvent('mouseleave'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')).toBeNull();
-
-    pallet.dispatchEvent(new FocusEvent('focus'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
-    pallet.dispatchEvent(new FocusEvent('blur'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')).toBeNull();
-
-    pallet.click();
-    await settle();
-    expect(pallet.getAttribute('aria-pressed')).toBe('true');
-    expect(compiled.querySelector('.pin.is-active')).not.toBeNull();
-    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
-    pallet.click();
-    await settle();
-    expect(pallet.getAttribute('aria-pressed')).toBe('false');
-    expect(compiled.querySelector('.map-tip')).toBeNull();
-
-    const pin = compiled.querySelector('.pin') as HTMLButtonElement;
-    pin.dispatchEvent(new MouseEvent('mouseenter'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')?.textContent).toContain('Pallet Town');
-    pin.dispatchEvent(new MouseEvent('mouseleave'));
-    await settle();
-    expect(compiled.querySelector('.map-tip')).toBeNull();
-    pin.focus();
-    await settle();
-    expect(compiled.querySelector('.map-tip')).not.toBeNull();
-    pin.blur();
-    await settle();
+    expect(compiled.textContent).toContain('Chance máx.: 100%');
+    expect(compiled.textContent).toContain('Versões: red, blue');
+    expect(compiled.textContent).toContain('Viridian Forest');
+    expect(compiled.textContent).toContain('Versões: yellow');
 
     const johto = [...compiled.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Johto'),
@@ -417,13 +379,21 @@ describe('PokemonDetail', () => {
     johto.click();
     await settle();
     expect(johto.getAttribute('aria-pressed')).toBe('true');
-    const fallback = compiled.querySelector('.map-stage') as HTMLElement;
-    expect(fallback.classList.contains('is-fallback')).toBe(true);
-    expect(fallback.classList.contains('is-kanto')).toBe(false);
+    const johtoMap = compiled.querySelector('.region-map-figure img') as HTMLImageElement;
+    expect(johtoMap.getAttribute('src')).toMatch(/^\/maps\/johto\./);
     expect(compiled.textContent).toContain('National Park');
+    expect(compiled.textContent).toContain('Chance máx.: 5%');
+    expect(compiled.textContent).toContain('Versões: gold');
     expect(compiled.textContent).not.toContain('Pallet Town');
-    expect(compiled.querySelector('.region-caption')?.textContent).toContain('Johto');
-    expect(compiled.querySelectorAll('.pin')).toHaveLength(1);
+    expect(compiled.querySelector('svg')).toBeNull();
+    expect(compiled.querySelector('.pin')).toBeNull();
+
+    johtoMap.dispatchEvent(new Event('error'));
+    await settle();
+    expect(compiled.textContent).toContain('Mapa indisponível.');
+    expect(compiled.querySelector('.region-map-figure img')).toBeNull();
+    expect(compiled.textContent).toContain('National Park');
+    expect(compiled.textContent).toContain('Chance máx.: 5%');
   });
 
   it('names the only region on the map', async () => {
@@ -446,9 +416,16 @@ describe('PokemonDetail', () => {
     await settle();
     expect(compiled.querySelector('.region-name')?.textContent).toContain('Kanto');
     expect(compiled.querySelector('[aria-label="Região do mapa"]')).toBeNull();
-    expect(compiled.querySelector('.map-stage')?.getAttribute('aria-label')).toBe(
-      'Mapa de Kanto com 1 ponto',
+    expect(compiled.querySelector('.region-map-figure img')?.getAttribute('alt')).toBe(
+      'Mapa de Kanto',
     );
+    expect(compiled.querySelector('.region-map-figure img')?.getAttribute('src')).toMatch(
+      /^\/maps\/kanto\./,
+    );
+    expect(compiled.textContent).toContain('Chance máx.: 50%');
+    expect(compiled.textContent).toContain('Versões: red');
+    expect(compiled.querySelector('svg')).toBeNull();
+    expect(compiled.querySelector('.pin')).toBeNull();
   });
 
   it('opens Golpes from ?page=moves and keeps aria-controls on the selected tab', async () => {
@@ -594,9 +571,7 @@ describe('PokemonDetail', () => {
     const link = compiled.querySelector('a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/');
 
-    link.dispatchEvent(
-      new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }),
-    );
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
     expect(back).not.toHaveBeenCalled();
 
     link.click();

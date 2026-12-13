@@ -207,6 +207,73 @@ describe('MapsPage', () => {
     http.expectNone(() => true);
   });
 
+  it('redirects a mixed-case region to the canonical url', async () => {
+    const compiled = await open('/maps/Kanto');
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/maps/kanto');
+    expect(
+      http.match((candidate) => /kanto/i.test(candidate.url) && candidate.url.includes('Kanto')),
+    ).toEqual([]);
+
+    await flushRegion('kanto', kanto);
+    expect(compiled.textContent).toContain('Viridian Forest');
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+  });
+
+  it('keeps the list and the selection while a catalog refresh reloads', async () => {
+    const compiled = await open('/maps/kanto');
+    await flushRegion('kanto', kanto);
+    const controls = TestBed.inject(DexControls);
+
+    expect(controls.press('down')).toBe(true);
+    harness.detectChanges();
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await harness.fixture.whenStable();
+    expect(compiled.textContent).toContain('pidgey');
+    expect(compiled.textContent).toContain('pikachu');
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+    expect(compiled.querySelector('section')?.getAttribute('aria-busy')).toBeNull();
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+
+    await flushRegion('kanto', kanto);
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    const swapped = regionLocations({
+      locations: [
+        regionLocation({
+          pokemon: [
+            regionPokemon({
+              nationalNumber: 16,
+              name: 'pidgey',
+              maxChance: 50,
+              versionNames: ['red'],
+            }),
+            regionPokemon(),
+          ],
+        }),
+      ],
+    });
+    await flushRegion('kanto', swapped);
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await flushRegion(
+      'kanto',
+      regionLocations({
+        locations: [regionLocation({ pokemon: [regionPokemon()] })],
+      }),
+    );
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pikachu');
+    expect(compiled.textContent).not.toContain('pidgey');
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+  });
+
   it('reloads the current region when the catalog refresh fires', async () => {
     const compiled = await open('/maps/kanto');
     await flushRegion('kanto', kanto);
