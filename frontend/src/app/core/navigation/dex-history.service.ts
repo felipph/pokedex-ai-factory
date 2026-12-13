@@ -52,7 +52,16 @@ export class DexHistory {
       this.location.back();
       return;
     }
+    // Na lista, B sem histórico anterior não faz nada: a URL (e os filtros) fica.
+    if (this.isList()) {
+      return;
+    }
     void this.router.navigateByUrl('/');
+  }
+
+  private isList(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === '' || path === '/';
   }
 
   private remember(id: number): void {

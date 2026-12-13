@@ -6,6 +6,7 @@ describe('GenerationSelect', () => {
   let fixture: ComponentFixture<GenerationSelect>;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [GenerationSelect],
     }).compileComponents();

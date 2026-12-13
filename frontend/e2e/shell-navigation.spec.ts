@@ -59,8 +59,9 @@ test.describe('shell de navegação', () => {
     await expect(page.getByRole('link', { name: 'Voltar' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Botão B: voltar' }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/\?sel=1$/);
     await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible();
+    await expect(page.locator('a[href="/pokemon/1"]')).toHaveAttribute('aria-current', 'true');
 
     await page.goForward();
     await expect(page).toHaveURL(/\/pokemon\/1$/);

@@ -91,7 +91,7 @@ test.describe('páginas do detalhe', () => {
     await expect(page).toHaveURL(/\/pokemon\/25\?page=moves$/);
 
     await page.keyboard.press('X');
-    await expect(page).toHaveURL(/\/\?q=pika&type=electric$/);
+    await expect(page).toHaveURL(/\/\?q=pika&type=electric(?:&sel=\d+)?$/);
     await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible();
 
     await page.getByLabel('Nome ou número').fill('pika');
@@ -99,7 +99,7 @@ test.describe('páginas do detalhe', () => {
     await page.getByRole('link', { name: /pikachu/ }).click();
     await expect(page).toHaveURL(/\/pokemon\/25$/);
     await page.getByRole('button', { name: 'Botão B: voltar' }).click();
-    await expect(page).toHaveURL(/\/\?q=pika&type=electric$/);
+    await expect(page).toHaveURL(/\/\?q=pika&type=electric(?:&sel=\d+)?$/);
     await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible();
   });
 });
