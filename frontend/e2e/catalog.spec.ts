@@ -140,7 +140,7 @@ test.describe('catálogo no browser', () => {
     await page.goto('/pokemon/25');
 
     await expect(page.locator('#detail-title .number')).toHaveText('#025');
-    await page.getByRole('tab', { name: 'Força e fraqueza' }).click();
+    await page.getByRole('tab', { name: 'Tipos' }).click();
     await expect(page.getByRole('heading', { name: 'Fraquezas 2×' })).toBeVisible();
     await expect(page.locator('[data-type="ground"]')).toBeVisible();
     await expect(page.getByText('Nenhuma.').first()).toBeVisible();
@@ -150,7 +150,7 @@ test.describe('catálogo no browser', () => {
     await expect(page.getByRole('cell', { name: 'Thunder Shock' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Especial' })).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Onde encontrar' }).click();
+    await page.getByRole('tab', { name: 'Encontros' }).click();
     await expect(page.locator('.map-stage.is-kanto')).toBeVisible();
     await expect(page.locator('.region-map')).toBeVisible();
     await page.locator('.place', { hasText: 'Viridian Forest' }).click();

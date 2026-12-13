@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
+import { DexControls } from '../../core/navigation/dex-controls.service';
+import { DexHistory } from '../../core/navigation/dex-history.service';
 import { pokemonDetail } from '../../../testing/catalog-fixtures';
 import { PokemonDetail } from './pokemon-detail';
 
@@ -39,6 +41,7 @@ describe('PokemonDetail', () => {
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(DexControls).listen();
   });
 
   afterEach(() => {
@@ -251,16 +254,7 @@ describe('PokemonDetail', () => {
     tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true }));
     await settle();
     expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
-      'Visão geral',
-    );
-
-    tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    await settle();
-    await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
-    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('tab-matchups');
-    expect(document.activeElement?.id).toBe('tab-matchups');
-    expect(compiled.querySelector('[role="status"]')?.textContent).toContain(
-      'Matriz de tipos indisponível.',
+      'Dados',
     );
 
     tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
@@ -456,4 +450,163 @@ describe('PokemonDetail', () => {
       'Mapa de Kanto com 1 ponto',
     );
   });
+
+  it('opens Golpes from ?page=moves and keeps aria-controls on the selected tab', async () => {
+    const compiled = await open('/pokemon/1?page=moves');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
+      'Golpes',
+    );
+    expect(compiled.textContent).toContain('Nenhum golpe por nível.');
+    const wired = [...compiled.querySelectorAll('[role="tab"]')].filter((tab) =>
+      tab.hasAttribute('aria-controls'),
+    );
+    expect(wired).toHaveLength(1);
+    expect(wired[0].id).toBe('tab-moves');
+    expect(wired[0].getAttribute('aria-controls')).toBe('panel-moves');
+    expect(compiled.querySelector('.panel')?.classList.contains('dex-page-swap')).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/pokemon/1?page=moves');
+  });
+
+  it('walks the pages with left and right and replaces the url', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    const router = TestBed.inject(Router);
+    const order = ['matchups', 'moves', 'encounters'] as const;
+    for (const id of order) {
+      const event = pressKey(document, 'ArrowRight');
+      await settle();
+      expect(event.defaultPrevented).toBe(true);
+      expect(router.url).toBe(`/pokemon/1?page=${id}`);
+      expect(router.lastSuccessfulNavigation()?.extras.replaceUrl).toBe(true);
+      expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe(`tab-${id}`);
+    }
+
+    const blockedRight = pressKey(document, 'ArrowRight');
+    await settle();
+    expect(blockedRight.defaultPrevented).toBe(false);
+    expect(router.url).toBe('/pokemon/1?page=encounters');
+
+    const back = ['moves', 'matchups', 'overview'] as const;
+    for (const id of back) {
+      const event = pressKey(document, 'ArrowLeft');
+      await settle();
+      expect(event.defaultPrevented).toBe(true);
+      expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe(`tab-${id}`);
+    }
+    expect(router.url).toBe('/pokemon/1');
+    expect(router.lastSuccessfulNavigation()?.extras.replaceUrl).toBe(true);
+
+    const blockedLeft = pressKey(document, 'ArrowLeft');
+    await settle();
+    expect(blockedLeft.defaultPrevented).toBe(false);
+    expect(router.url).toBe('/pokemon/1');
+  });
+
+  it('does not consume up and down', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    const up = pressKey(document, 'ArrowUp');
+    const down = pressKey(document, 'ArrowDown');
+    await settle();
+
+    expect(up.defaultPrevented).toBe(false);
+    expect(down.defaultPrevented).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/pokemon/1');
+    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('tab-overview');
+  });
+
+  it('does not change page when arrows are pressed inside the move search', async () => {
+    const compiled = await open('/pokemon/1?page=moves');
+    detailRequest(1).flush({
+      ...bulbasaur,
+      moves: [{ name: 'tackle', level: 1, type: 'normal', power: 40, damageClass: 'physical' }],
+    });
+    await settle();
+
+    const search = compiled.querySelector('#move-query') as HTMLInputElement;
+    search.focus();
+    const right = pressKey(search, 'ArrowRight');
+    const left = pressKey(search, 'ArrowLeft');
+    await settle();
+
+    expect(right.defaultPrevented).toBe(false);
+    expect(left.defaultPrevented).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/pokemon/1?page=moves');
+    expect(compiled.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('tab-moves');
+  });
+
+  it('moves focus to the active tab when the d-pad changes page from the tablist', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    const current = compiled.querySelector('#tab-overview') as HTMLButtonElement;
+    current.focus();
+    pressKey(current, 'ArrowRight');
+    await settle();
+    await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
+
+    expect(document.activeElement?.id).toBe('tab-matchups');
+    expect(TestBed.inject(Router).url).toBe('/pokemon/1?page=matchups');
+  });
+
+  it('ignores arrows while the detail is still loading', async () => {
+    await open('/pokemon/1');
+    const event = pressKey(document, 'ArrowRight');
+    expect(event.defaultPrevented).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+  });
+
+  it('starts at Dados when the pokemon changes, even if the next url keeps a page', async () => {
+    await open('/pokemon/1?page=moves');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    await harness.navigateByUrl('/pokemon/6?page=encounters');
+    detailRequest(6).flush(charizard);
+    await settle();
+
+    const current = harness.routeNativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+    expect(current.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
+      'Dados',
+    );
+    expect(current.textContent).toContain('charizard');
+    expect(router.url).toBe('/pokemon/6');
+    expect(router.lastSuccessfulNavigation()?.extras.replaceUrl).toBe(true);
+  });
+
+  it('calls DexHistory.back from the Voltar link and keeps href /', async () => {
+    const compiled = await open('/pokemon/1');
+    detailRequest(1).flush(bulbasaur);
+    await settle();
+
+    const back = vi.spyOn(TestBed.inject(DexHistory), 'back').mockImplementation(() => undefined);
+    const link = compiled.querySelector('a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/');
+
+    link.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }),
+    );
+    expect(back).not.toHaveBeenCalled();
+
+    link.click();
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+  });
 });
+
+function pressKey(target: EventTarget, key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event;
+}
