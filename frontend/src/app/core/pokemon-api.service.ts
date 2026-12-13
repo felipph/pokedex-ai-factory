@@ -27,6 +27,26 @@ export interface PokemonAbility {
   hidden: boolean;
 }
 
+export interface PokemonMove {
+  name: string;
+  level: number;
+  type: string | null;
+  power: number | null;
+  damageClass: string | null;
+}
+
+export interface PokemonEncounter {
+  locationArea: string;
+  region: string;
+  versionNames: string[];
+  maxChance: number;
+}
+
+export interface TypeEffectiveness {
+  type: string;
+  multiplier: number;
+}
+
 export interface PokemonDetail {
   nationalNumber: number;
   name: string;
@@ -34,6 +54,10 @@ export interface PokemonDetail {
   stats: PokemonStat[];
   abilities: PokemonAbility[];
   imageUrl: string;
+  generation?: number | null;
+  moves?: PokemonMove[];
+  encounters?: PokemonEncounter[];
+  effectiveness?: TypeEffectiveness[];
 }
 
 export type SyncState = 'IDLE' | 'RUNNING' | 'SUCCESS' | 'ERROR';

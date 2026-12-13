@@ -72,7 +72,8 @@ test.describe('catálogo no browser', () => {
 
     await expect(page).toHaveURL(/\/pokemon\/25$/);
     await expect(page.getByRole('link', { name: 'Voltar' })).toBeVisible();
-    await expect(page.locator('#detail-title .number')).toHaveText('#25');
+    await expect(page.locator('#detail-title .number')).toHaveText('#025');
+    await expect(page.getByText('Geração 1')).toBeVisible();
     await expect(page.locator('#detail-title .name')).toHaveText('pikachu');
     await expect(page.getByRole('heading', { name: 'Atributos' })).toBeVisible();
     await expect(page.locator('.stat').filter({ hasText: 'PS' }).locator('dd')).toHaveText('35');
@@ -154,6 +155,36 @@ test.describe('catálogo no browser', () => {
     await expect(page.getByRole('link', { name: /sprigatito/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /bulbasaur/ })).toHaveCount(0);
     expect(generations.sort()).toEqual(['5', '6', '7', '8', '9']);
+  });
+
+  test('abre matriz, golpes e o mapa regional no detalhe', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/pokemon/25');
+
+    await expect(page.locator('#detail-title .number')).toHaveText('#025');
+    await page.getByRole('tab', { name: 'Força e fraqueza' }).click();
+    await expect(page.getByRole('heading', { name: 'Fraquezas 2×' })).toBeVisible();
+    await expect(page.locator('[data-type="ground"]')).toBeVisible();
+    await expect(page.getByText('Nenhuma.').first()).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Golpes' }).click();
+    await page.getByLabel('Buscar golpe').fill('thunder');
+    await expect(page.getByRole('cell', { name: 'Thunder Shock' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Especial' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Onde encontrar' }).click();
+    await expect(page.locator('.map-stage.is-kanto')).toBeVisible();
+    await expect(page.locator('.region-map')).toBeVisible();
+    await page.locator('.place', { hasText: 'Viridian Forest' }).click();
+    await expect(page.locator('.map-tip')).toHaveText('Viridian Forest · 20%');
+    await expect(page.locator('.pin.is-active')).toBeVisible();
+
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(overflows).toBe(false);
+    const map = await page.locator('.region-map').innerHTML();
+    expect(map).not.toContain('http');
   });
 
   test('cabe em uma tela estreita', async ({ page }) => {
