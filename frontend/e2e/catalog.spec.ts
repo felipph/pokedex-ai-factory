@@ -20,12 +20,12 @@ test.describe('catálogo no browser', () => {
     await expect(page.getByRole('button', { name: 'Buscar' })).toBeVisible();
     await expect(page.getByLabel('Tipo')).toBeVisible();
     await expect(page.getByRole('option', { name: 'Todos os tipos' })).toBeAttached();
-    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(20);
     await expect(page.getByRole('link', { name: /bulbasaur/ })).toBeVisible();
     await expect(page.getByText('Página 1')).toBeVisible();
 
     const sources = await page
-      .locator('ul.grid img')
+      .locator('ul.dex-list img')
       .evaluateAll((images) => images.map((image) => image.getAttribute('src') ?? ''));
     expect(sources).toHaveLength(20);
     for (const source of sources) {
@@ -35,7 +35,7 @@ test.describe('catálogo no browser', () => {
   });
 
   test('busca pika', async ({ page }) => {
-    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(20);
 
     const search = page.waitForRequest((request) => {
       const url = new URL(request.url());
@@ -45,7 +45,7 @@ test.describe('catálogo no browser', () => {
     await page.getByRole('button', { name: 'Buscar' }).click();
     await search;
 
-    await expect(page.locator('ul.grid > li')).toHaveCount(1);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(1);
     await expect(page.getByRole('link', { name: /#25/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /pikachu/ })).toBeVisible();
   });
@@ -60,7 +60,7 @@ test.describe('catálogo no browser', () => {
     await page.getByLabel('Tipo').selectOption('electric');
     await filtered;
 
-    await expect(page.locator('ul.grid > li')).toHaveCount(1);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(1);
     await expect(page.getByRole('link', { name: /pikachu/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /electric/ })).toBeVisible();
   });
@@ -87,7 +87,7 @@ test.describe('catálogo no browser', () => {
   });
 
   test('troca o tema e filtra o catálogo pela geração', async ({ page }) => {
-    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(20);
     await expect(page.getByRole('group', { name: 'Geração' })).toBeVisible();
     await expect(page.locator('.led-lens')).toBeVisible();
     await expect(page.locator('main.dex')).not.toHaveAttribute('data-gen');
@@ -114,7 +114,7 @@ test.describe('catálogo no browser', () => {
     await restored;
 
     await expect(page.locator('main.dex')).not.toHaveAttribute('data-gen');
-    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+    await expect(page.locator('ul.dex-list > li')).toHaveCount(20);
   });
 
   test('Gen 5+ pede as gerações 5 a 9 e mostra Unova e as seguintes', async ({ page }) => {
@@ -194,7 +194,7 @@ test.describe('catálogo no browser', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('heading', { name: 'Pokédex' })).toBeVisible();
     await expect(page.getByLabel('Gen 5+ Unova/Moderna')).toBeVisible();
-    await expect(page.locator('ul.grid > li').first()).toBeVisible();
+    await expect(page.locator('ul.dex-list > li').first()).toBeVisible();
     const overflows = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );

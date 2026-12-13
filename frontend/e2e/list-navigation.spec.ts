@@ -23,12 +23,12 @@ test.describe('navegação da lista', () => {
 
   test('D2 setas, Enter e Z abrem, X volta', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('ul.grid > li').first()).toBeVisible();
+    await expect(page.locator('ul.dex-list > li').first()).toBeVisible();
 
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('ul.grid a').first()).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('ul.dex-list a').first()).toHaveAttribute('aria-current', 'true');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('ul.grid a').nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('ul.dex-list a').nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(page).toHaveURL(/sel=2/);
 
     await page.keyboard.press('Enter');
@@ -49,7 +49,7 @@ test.describe('navegação da lista', () => {
 
   test('D3 atalhos na busca não movem a seleção nem navegam', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('ul.grid > li').first()).toBeVisible();
+    await expect(page.locator('ul.dex-list > li').first()).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/sel=1/);
 
@@ -65,7 +65,7 @@ test.describe('navegação da lista', () => {
 
     await expect(search).toHaveValue('z');
     await expect(page).toHaveURL(/\/\?sel=1$/);
-    await expect(page.locator('ul.grid a').first()).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('ul.dex-list a').first()).toHaveAttribute('aria-current', 'true');
     await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible();
   });
 
@@ -116,7 +116,7 @@ test.describe('navegação da lista', () => {
   }) => {
     await page.setViewportSize({ width: 900, height: 520 });
     await page.goto('/');
-    await expect(page.locator('ul.grid > li').first()).toBeVisible();
+    await expect(page.locator('ul.dex-list > li').first()).toBeVisible();
 
     await page.getByLabel('Tipo').selectOption('normal');
     await expect(page).toHaveURL(/type=normal/);
@@ -124,7 +124,7 @@ test.describe('navegação da lista', () => {
     await expect(page).toHaveURL(/page=2/);
     await expect(page.getByText('Página 2')).toBeVisible();
 
-    const item = page.locator('ul.grid a').last();
+    const item = page.locator('ul.dex-list a').last();
     const href = await item.getAttribute('href');
     const id = href?.match(/(\d+)/)?.[1];
     expect(id).toBeTruthy();

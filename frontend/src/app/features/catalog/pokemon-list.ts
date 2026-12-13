@@ -68,6 +68,14 @@ export class PokemonList {
   protected readonly type = computed(() => this.query().type);
   protected readonly pageIndex = computed(() => this.query().page);
   protected readonly items = computed(() => this.pageData()?.items ?? []);
+  protected readonly totalPages = computed(() => this.pageData()?.totalPages ?? 0);
+  protected readonly selectedItem = computed(() => {
+    const sel = this.query().sel;
+    if (sel == null) {
+      return null;
+    }
+    return this.items().find((item) => item.nationalNumber === sel) ?? null;
+  });
 
   protected readonly view = computed<CatalogView>(() => {
     if (this.listError()) {
@@ -118,6 +126,10 @@ export class PokemonList {
 
   protected isSelected(nationalNumber: number): boolean {
     return this.query().sel === nationalNumber;
+  }
+
+  protected entryNo(nationalNumber: number): string {
+    return String(nationalNumber).padStart(3, '0');
   }
 
   protected itemUrl(nationalNumber: number): string {
@@ -382,12 +394,14 @@ export class PokemonList {
   }
 
   private linkFor(nationalNumber: number): HTMLAnchorElement | null {
-    const links = [...this.host.nativeElement.querySelectorAll('ul.grid a')] as HTMLAnchorElement[];
+    const links = [
+      ...this.host.nativeElement.querySelectorAll('ul.dex-list a'),
+    ] as HTMLAnchorElement[];
     return links.find((link) => link.getAttribute('href') === `/pokemon/${nationalNumber}`) ?? null;
   }
 
   private columnCount(): number {
-    const rows = [...this.host.nativeElement.querySelectorAll('ul.grid > li')] as HTMLElement[];
+    const rows = [...this.host.nativeElement.querySelectorAll('ul.dex-list > li')] as HTMLElement[];
     if (rows.length === 0) {
       return 1;
     }

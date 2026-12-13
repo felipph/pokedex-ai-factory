@@ -24,7 +24,14 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": [
+              "src/styles.css",
+              "src/styles/dex-rby.css",
+              "src/styles/dex-gsc.css",
+              "src/styles/dex-rse.css",
+              "src/styles/dex-dppt.css",
+              "src/styles/dex-bw.css"
+            ]
           },
           "configurations": {
             "production": {

@@ -43,42 +43,68 @@
       <p class="message" role="status">Nenhum Pokémon encontrado.</p>
     }
     @case ('list') {
-      <ul class="grid">
-        @for (item of items(); track item.nationalNumber) {
-          <li>
-            <a
-              [href]="itemUrl(item.nationalNumber)"
-              [class.is-selected]="isSelected(item.nationalNumber)"
-              [attr.aria-current]="isSelected(item.nationalNumber) ? 'true' : null"
-              (click)="openItem(item.nationalNumber, $event)"
-            >
-              <img [src]="item.imageUrl" alt="" />
-              <span class="number">#{{ item.nationalNumber }}</span>
-              <span class="name">{{ item.name }}</span>
-              <ul class="types">
-                @for (typeName of item.types; track $index) {
-                  <li
-                    class="type-badge"
-                    [attr.data-type]="typeName"
-                    [style.background-color]="badgeColors(typeName).background"
-                    [style.color]="badgeColors(typeName).color"
-                  >
-                    {{ typeName }}
-                  </li>
-                }
-              </ul>
-            </a>
-          </li>
-        }
-      </ul>
+      <div class="dex-catalog">
+        <aside class="dex-list-preview" aria-label="Pokémon selecionado">
+          @if (selectedItem(); as selected) {
+            <img [src]="selected.imageUrl" alt="" />
+            <div>
+              <span class="dex-list-number" [attr.data-no]="entryNo(selected.nationalNumber)">
+                #{{ selected.nationalNumber }}
+              </span>
+              <span class="dex-list-name">{{ selected.name }}</span>
+            </div>
+          } @else {
+            <p>Nenhum selecionado.</p>
+          }
+        </aside>
+        <ul class="dex-list">
+          @for (item of items(); track item.nationalNumber) {
+            <li class="dex-list-item">
+              <a
+                [href]="itemUrl(item.nationalNumber)"
+                [class.is-selected]="isSelected(item.nationalNumber)"
+                [attr.aria-current]="isSelected(item.nationalNumber) ? 'true' : null"
+                (click)="openItem(item.nationalNumber, $event)"
+              >
+                <img [src]="item.imageUrl" alt="" />
+                <span class="dex-list-number" [attr.data-no]="entryNo(item.nationalNumber)">
+                  #{{ item.nationalNumber }}
+                </span>
+                <span class="dex-list-name">{{ item.name }}</span>
+                <ul class="dex-list-types">
+                  @for (typeName of item.types; track $index) {
+                    <li
+                      class="type-badge"
+                      [attr.data-type]="typeName"
+                      [style.background-color]="badgeColors(typeName).background"
+                      [style.color]="badgeColors(typeName).color"
+                    >
+                      {{ typeName }}
+                    </li>
+                  }
+                </ul>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
     }
   }
 
   @if (showPager()) {
-    <nav aria-label="Paginação">
-      <button type="button" (click)="previous()" [disabled]="pageIndex() === 0">Anterior</button>
-      <span>Página {{ pageIndex() + 1 }}</span>
-      <button type="button" (click)="next()" [disabled]="!hasNext()">Próxima</button>
+    <nav class="dex-pager" aria-label="Paginação">
+      <button type="button" (click)="previous()" [disabled]="pageIndex() === 0">
+        <span class="dex-pager-label">Anterior</span>
+      </button>
+      <span class="dex-pager-page" [attr.data-page]="pageIndex() + 1">
+        Página {{ pageIndex() + 1 }}
+      </span>
+      @if (totalPages() > 0) {
+        <span class="dex-pager-total">/{{ totalPages() }}</span>
+      }
+      <button type="button" (click)="next()" [disabled]="!hasNext()">
+        <span class="dex-pager-label">Próxima</span>
+      </button>
     </nav>
   }
 </section>
