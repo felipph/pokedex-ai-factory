@@ -86,7 +86,15 @@ describe('App', () => {
     expect(compiled.querySelector('.led-green')).not.toBeNull();
     expect(compiled.querySelector('.dex-bezel')).not.toBeNull();
     expect(compiled.querySelector('.dpad')).not.toBeNull();
-    expect(compiled.querySelector('.dex-controls')?.getAttribute('aria-hidden')).toBe('true');
+    const controls = compiled.querySelector('.dex-controls');
+    expect(controls?.hasAttribute('aria-hidden')).toBe(false);
+    expect(controls?.getAttribute('role')).toBe('group');
+    expect(controls?.getAttribute('aria-label')).toBe('Controles');
+    expect(controls?.querySelectorAll('button')).toHaveLength(6);
+    const menu = compiled.querySelector('nav');
+    expect(menu?.textContent).toContain('Pokédex');
+    expect(menu?.textContent).toContain('Mapas');
+    expect(menu?.textContent).toContain('Sync');
     expect(compiled.querySelector('.dex-lights')?.getAttribute('aria-hidden')).toBe('true');
     fixture.destroy();
   });

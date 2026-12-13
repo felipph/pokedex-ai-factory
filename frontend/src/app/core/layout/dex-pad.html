@@ -1,0 +1,22 @@
+<div class="dpad">
+  <span class="dpad-vert"></span>
+  <span class="dpad-horiz"></span>
+  <button type="button" class="pad up" aria-label="Cima" (click)="press('up')"></button>
+  <button type="button" class="pad down" aria-label="Baixo" (click)="press('down')"></button>
+  <button type="button" class="pad left" aria-label="Esquerda" (click)="press('left')"></button>
+  <button type="button" class="pad right" aria-label="Direita" (click)="press('right')"></button>
+</div>
+<div class="dex-buttons">
+  <button
+    type="button"
+    class="btn-round"
+    aria-label="Botão A: abrir ou confirmar"
+    (click)="press('a')"
+  ></button>
+  <button
+    type="button"
+    class="btn-round btn-small"
+    aria-label="Botão B: voltar"
+    (click)="press('b')"
+  ></button>
+</div>
