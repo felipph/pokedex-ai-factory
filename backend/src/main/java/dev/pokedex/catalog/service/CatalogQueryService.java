@@ -219,7 +219,7 @@ public class CatalogQueryService {
         return new PokemonPageResponse(page, PAGE_SIZE, 0, 0, List.of());
     }
 
-    private static String imageUrl(int nationalNumber) {
+    static String imageUrl(int nationalNumber) {
         return "/api/pokemon/" + nationalNumber + "/image";
     }
 

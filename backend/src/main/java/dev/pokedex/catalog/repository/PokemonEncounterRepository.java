@@ -8,4 +8,6 @@ import dev.pokedex.catalog.domain.PokemonEncounter;
 public interface PokemonEncounterRepository extends JpaRepository<PokemonEncounter, CatalogSlotId> {
 
     List<PokemonEncounter> findByIdNationalNumberOrderByIdSlotAsc(int nationalNumber);
+
+    List<PokemonEncounter> findByRegionOrderByLocationAreaAscIdNationalNumberAsc(String region);
 }
