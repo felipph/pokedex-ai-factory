@@ -48,8 +48,9 @@ test.describe('shell de navegação', () => {
     );
 
     await menu.getByRole('link', { name: 'Mapas' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible();
+    await expect(page).toHaveURL(/\/maps\/kanto$/);
+    await expect(page.getByRole('heading', { name: 'Mapas' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Mapas' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('D4 o botão B no detalhe volta para a lista', async ({ page }) => {

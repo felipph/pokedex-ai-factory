@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { pokemonDetail, pokemonListItem, pokemonPage } from '../../../testing/catalog-fixtures';
+import { regionLocations } from '../../../testing/region-fixtures';
 import { CatalogApiService } from './catalog-api.service';
-import { PokemonDetail, PokemonPage } from './catalog.models';
+import { PokemonDetail, PokemonPage, RegionLocations } from './catalog.models';
 
 function entry(nationalNumber: number, name: string): PokemonPage['items'][number] {
   return pokemonListItem({ nationalNumber, name, types: ['grass'] });
@@ -245,6 +246,23 @@ describe('CatalogApiService', () => {
   it('returns the local image path without an HTTP call', () => {
     expect(service.imageUrl(25)).toBe('/api/pokemon/25/image');
     http.expectNone(() => true);
+  });
+
+  it('encodes the region in the locations url', () => {
+    const body = regionLocations({ region: 'kanto/johto' });
+    let received: RegionLocations | undefined;
+
+    service.regionLocations('kanto/johto').subscribe((value) => {
+      received = value;
+    });
+
+    const req = http.expectOne(
+      (request) =>
+        request.method === 'GET' && request.url === '/api/regions/kanto%2Fjohto/locations',
+    );
+    expect(req.request.urlWithParams).toBe('/api/regions/kanto%2Fjohto/locations');
+    req.flush(body);
+    expect(received).toEqual(body);
   });
 
   it('requests the catalog types', () => {

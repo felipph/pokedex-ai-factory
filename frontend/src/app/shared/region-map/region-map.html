@@ -1,0 +1,16 @@
+<div class="region-map">
+  <figure class="region-map-figure">
+    @if (asset(); as a) {
+      @if (!failed()) {
+        <img [src]="a.file" [alt]="'Mapa de ' + label()" (error)="onImageError()" />
+        <figcaption>Fonte: {{ a.credit }}</figcaption>
+      }
+    }
+    @if (!asset() || failed()) {
+      <p class="region-map-unavailable" role="status">Mapa indisponível.</p>
+    }
+  </figure>
+  <div class="region-map-list">
+    <ng-content />
+  </div>
+</div>

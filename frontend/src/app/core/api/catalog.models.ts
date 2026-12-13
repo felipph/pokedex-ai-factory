@@ -55,3 +55,21 @@ export interface PokemonDetail {
   encounters?: PokemonEncounter[];
   effectiveness?: TypeEffectiveness[];
 }
+
+export interface RegionPokemon {
+  nationalNumber: number;
+  name: string;
+  imageUrl: string;
+  maxChance: number;
+  versionNames: string[];
+}
+
+export interface RegionLocation {
+  locationArea: string;
+  pokemon: RegionPokemon[];
+}
+
+export interface RegionLocations {
+  region: string;
+  locations: RegionLocation[];
+}
