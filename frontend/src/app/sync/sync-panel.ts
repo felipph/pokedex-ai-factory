@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subscription, catchError, switchMap } from 'rxjs';
 import { PokemonApiService, SyncStatus } from '../core/pokemon-api.service';
+import { SyncActivity } from './sync-activity';
 import { SyncCatalogRefresh } from './sync-catalog-refresh';
 import { SYNC_STATUS_POLL } from './sync-status-poll';
 
@@ -16,6 +17,7 @@ type StatusSource = 'load' | 'trigger' | 'poll';
 export class SyncPanel implements OnInit {
   private readonly api = inject(PokemonApiService);
   private readonly refresh = inject(SyncCatalogRefresh);
+  private readonly activity = inject(SyncActivity);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pollTicks = inject(SYNC_STATUS_POLL);
   private pollSub: Subscription | null = null;
@@ -44,6 +46,7 @@ export class SyncPanel implements OnInit {
   );
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.activity.setRunning(false));
     this.api
       .syncStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -99,6 +102,7 @@ export class SyncPanel implements OnInit {
     } else {
       this.stopPolling();
     }
+    this.activity.setRunning(status.state === 'RUNNING');
   }
 
   private startPolling(): void {

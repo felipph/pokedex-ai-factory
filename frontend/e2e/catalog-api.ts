@@ -91,13 +91,44 @@ function syncBody(state: SyncState) {
   return { state, finishedAt: null, message: null, importedCount: null };
 }
 
-function catalogItems(q: string, type: string): CatalogItem[] {
-  let items = q === 'pika' ? [PIKACHU] : q === '' ? FIRST_PAGE : [];
+/** Inclusive national-number bounds. `generation` is an exact match, as on the backend. */
+const GENERATION_RANGES: Record<string, [number, number]> = {
+  '1': [1, 151],
+  '2': [152, 251],
+  '3': [252, 386],
+  '4': [387, 493],
+  '5': [494, 649],
+  '6': [650, 721],
+  '7': [722, 809],
+  '8': [810, 905],
+  '9': [906, 1025],
+};
+
+const LATER_GENERATIONS: CatalogItem[] = [
+  item(495, 'snivy', ['grass']),
+  item(650, 'chespin', ['grass']),
+  item(906, 'sprigatito', ['grass']),
+];
+
+function inGeneration(nationalNumber: number, generation: string): boolean {
+  if (generation === '') {
+    return true;
+  }
+  const range = GENERATION_RANGES[generation];
+  return range != null && nationalNumber >= range[0] && nationalNumber <= range[1];
+}
+
+function catalogItems(q: string, type: string, generation: string): CatalogItem[] {
+  let items = q === 'pika' ? [PIKACHU] : q === '' ? [...FIRST_PAGE] : [];
+  if (q === '' && type === '' && generation !== '') {
+    items = [...items, ...LATER_GENERATIONS];
+  }
+  items = items.filter((entry) => inGeneration(entry.nationalNumber, generation));
   if (type === '') {
     return items;
   }
   if (q === '' && type === 'electric') {
-    return [PIKACHU];
+    return [PIKACHU].filter((entry) => inGeneration(entry.nationalNumber, generation));
   }
   return items.filter((entry) => entry.types.includes(type));
 }
@@ -147,7 +178,8 @@ export async function installCatalogApi(page: Page, forbidden: string[]): Promis
     if (path === '/api/pokemon' && method === 'GET') {
       const q = url.searchParams.get('q') ?? '';
       const type = url.searchParams.get('type') ?? '';
-      await fulfillJson(route, pageOf(catalogItems(q, type)));
+      const generation = url.searchParams.get('generation') ?? '';
+      await fulfillJson(route, pageOf(catalogItems(q, type, generation)));
       return;
     }
 

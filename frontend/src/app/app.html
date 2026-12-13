@@ -1,5 +1,36 @@
-<main>
-  <h1>Pokédex</h1>
-  <app-sync-panel></app-sync-panel>
-  <router-outlet></router-outlet>
+<main class="dex" [attr.data-gen]="dataGen()" [class.is-syncing]="syncing()">
+  <header class="dex-top">
+    <div class="dex-lights" aria-hidden="true">
+      <span class="led led-lens"></span>
+      <span class="led-indicators">
+        <span class="led led-red"></span>
+        <span class="led led-yellow"></span>
+        <span class="led led-green"></span>
+      </span>
+    </div>
+    <div class="dex-title">
+      <h1>Pokédex</h1>
+      <app-generation-select />
+    </div>
+  </header>
+
+  <div class="dex-hinge" aria-hidden="true"></div>
+
+  <div class="dex-screen">
+    <div class="dex-bezel">
+      <app-sync-panel></app-sync-panel>
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+
+  <div class="dex-controls" aria-hidden="true">
+    <div class="dpad">
+      <span class="dpad-vert"></span>
+      <span class="dpad-horiz"></span>
+    </div>
+    <div class="dex-buttons">
+      <span class="btn-round"></span>
+      <span class="btn-round btn-small"></span>
+    </div>
+  </div>
 </main>

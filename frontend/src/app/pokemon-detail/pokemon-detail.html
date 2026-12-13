@@ -25,7 +25,14 @@
             </h2>
             <ul class="types">
               @for (typeName of detail.types; track $index) {
-                <li>{{ typeName }}</li>
+                <li
+                  class="type-badge"
+                  [attr.data-type]="typeName"
+                  [style.background-color]="badgeColors(typeName).background"
+                  [style.color]="badgeColors(typeName).color"
+                >
+                  {{ typeName }}
+                </li>
               }
             </ul>
             <h3>Atributos</h3>

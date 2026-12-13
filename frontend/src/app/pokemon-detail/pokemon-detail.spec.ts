@@ -110,6 +110,9 @@ describe('PokemonDetail', () => {
     expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
     expect(compiled.querySelector('.types')?.textContent).toContain('grass');
     expect(compiled.querySelector('.types')?.textContent).toContain('poison');
+    const badges = [...compiled.querySelectorAll('.type-badge')];
+    expect(badges.map((badge) => badge.getAttribute('data-type'))).toEqual(['grass', 'poison']);
+    expect((badges[0] as HTMLElement).style.backgroundColor).not.toBe('');
     expect(labels).toEqual([
       'PS',
       'Ataque',

@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PokemonPage } from '../core/pokemon-api.service';
+import { TYPE_BADGE_COLORS } from '../core/type-badge';
+import { GenerationSelection } from '../generation/generation';
 import { PokemonList } from './pokemon-list';
 
 function page(items: PokemonPage['items'], totalPages = items.length > 0 ? 1 : 0): PokemonPage {
@@ -60,6 +62,7 @@ describe('PokemonList', () => {
     expect(list.request.params.get('page')).toBe('0');
     expect(list.request.params.get('q')).toBe('');
     expect(list.request.params.get('type')).toBe('');
+    expect(list.request.params.has('generation')).toBe(false);
     list.flush(body);
     if (types === 'error') {
       typesRequest.flush(null, { status: 500, statusText: 'Server Error' });
@@ -140,6 +143,22 @@ describe('PokemonList', () => {
     expect(image.getAttribute('alt')).toBe('');
     expect(link.getAttribute('href')).toBe('/pokemon/1');
     expect(link.textContent).toContain('bulbasaur');
+    const badges = [...compiled.querySelectorAll('.type-badge')];
+    expect(badges.map((badge) => badge.getAttribute('data-type'))).toEqual(['grass', 'poison']);
+    expect((badges[0] as HTMLElement).style.backgroundColor).not.toBe('');
+    expect((badges[0] as HTMLElement).style.color).not.toBe('');
+  });
+
+  it('colors every official type on the card', async () => {
+    const types = Object.keys(TYPE_BADGE_COLORS);
+    const compiled = await render(page([{ ...bulbasaur, types }]), types);
+    const badges = [...compiled.querySelectorAll('.type-badge')];
+
+    expect(badges).toHaveLength(18);
+    expect(badges.map((badge) => badge.getAttribute('data-type'))).toEqual(types);
+    for (const badge of badges) {
+      expect((badge as HTMLElement).style.backgroundColor).not.toBe('');
+    }
   });
 
   it('sends the whole query text when Buscar is clicked', async () => {
@@ -315,6 +334,79 @@ describe('PokemonList', () => {
     ) as HTMLButtonElement;
     expect(nextAgain.disabled).toBe(true);
     expect(compiled.querySelector('nav')?.textContent).toContain('Página 1');
+  });
+
+  it('sends generation, resets the page, and omits it again for Todas', async () => {
+    const compiled = await render(page([bulbasaur], 2), ['grass', 'electric']);
+    [...compiled.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Próxima'))!
+      .click();
+    await settle();
+    const next = request('/api/pokemon');
+    expect(next.request.params.get('page')).toBe('1');
+    expect(next.request.params.has('generation')).toBe(false);
+    next.flush({ ...page([pikachu], 2), page: 1 });
+    await settle();
+
+    TestBed.inject(GenerationSelection).select('2');
+    await settle();
+    const filtered = request('/api/pokemon');
+    expect(filtered.request.params.get('generation')).toBe('2');
+    expect(filtered.request.params.get('page')).toBe('0');
+    expect(filtered.request.params.get('q')).toBe('');
+    expect(filtered.request.params.get('type')).toBe('');
+    filtered.flush(page([]));
+    await settle();
+    expect(compiled.textContent).toContain('Nenhum Pokémon encontrado.');
+
+    TestBed.inject(GenerationSelection).select('all');
+    await settle();
+    const all = request('/api/pokemon');
+    expect(all.request.params.has('generation')).toBe(false);
+    expect(all.request.params.get('page')).toBe('0');
+    all.flush(page([bulbasaur], 2));
+    await settle();
+    expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
+  });
+
+  it('loads generations 5 through 9 together for Gen 5+', async () => {
+    const compiled = await render(page([bulbasaur]), ['grass']);
+    TestBed.inject(GenerationSelection).select('5');
+    await settle();
+
+    const pending = http.match((candidate) => candidate.url === '/api/pokemon');
+    const generations = pending
+      .map((candidate) => candidate.request.params.get('generation'))
+      .sort();
+    expect(generations).toEqual(['5', '6', '7', '8', '9']);
+    expect(pending.every((candidate) => candidate.request.params.get('page') === '0')).toBe(true);
+
+    const snivy = {
+      nationalNumber: 495,
+      name: 'snivy',
+      types: ['grass'],
+      imageUrl: '/api/pokemon/495/image',
+    };
+    const chespin = {
+      nationalNumber: 650,
+      name: 'chespin',
+      types: ['grass'],
+      imageUrl: '/api/pokemon/650/image',
+    };
+    for (const candidate of pending) {
+      const generation = candidate.request.params.get('generation');
+      if (generation === '5') {
+        candidate.flush(page([snivy]));
+      } else if (generation === '6') {
+        candidate.flush(page([chespin]));
+      } else {
+        candidate.flush(page([]));
+      }
+    }
+    await settle();
+    expect(compiled.textContent).toContain('snivy');
+    expect(compiled.textContent).toContain('chespin');
+    expect(compiled.textContent).not.toContain('bulbasaur');
   });
 
   it('offers every catalog type after Todos os tipos', async () => {

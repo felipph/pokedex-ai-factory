@@ -24,9 +24,9 @@ test.describe('catálogo no browser', () => {
     await expect(page.getByRole('link', { name: /bulbasaur/ })).toBeVisible();
     await expect(page.getByText('Página 1')).toBeVisible();
 
-    const sources = await page.locator('ul.grid img').evaluateAll((images) =>
-      images.map((image) => image.getAttribute('src') ?? ''),
-    );
+    const sources = await page
+      .locator('ul.grid img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('src') ?? ''));
     expect(sources).toHaveLength(20);
     for (const source of sources) {
       expect(source.startsWith('/api/pokemon/')).toBe(true);
@@ -101,7 +101,69 @@ test.describe('catálogo no browser', () => {
     expect((await started).status()).toBe(202);
 
     await expect(page.getByText('Sincronização em andamento.')).toBeVisible();
+    await expect(page.locator('main.dex')).toHaveClass(/is-syncing/);
     await expect(page.getByText('Sincronização concluída.')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('main.dex')).not.toHaveClass(/is-syncing/);
     await expect(page.getByText('20 Pokémon importados.')).toBeVisible();
+  });
+
+  test('troca o tema e filtra o catálogo pela geração', async ({ page }) => {
+    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+    await expect(page.getByRole('group', { name: 'Geração' })).toBeVisible();
+    await expect(page.locator('.led-lens')).toBeVisible();
+    await expect(page.locator('main.dex')).not.toHaveAttribute('data-gen');
+
+    const filtered = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === '/api/pokemon' && url.searchParams.get('generation') === '2';
+    });
+    await page.getByLabel('Gen 2 Johto').check();
+    await filtered;
+
+    await expect(page.locator('main.dex')).toHaveAttribute('data-gen', '2');
+    await expect(page.getByText('Nenhum Pokémon encontrado.')).toBeVisible();
+
+    const restored = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        url.pathname === '/api/pokemon' &&
+        !url.searchParams.has('generation') &&
+        url.searchParams.get('q') === ''
+      );
+    });
+    await page.getByLabel('Todas').check();
+    await restored;
+
+    await expect(page.locator('main.dex')).not.toHaveAttribute('data-gen');
+    await expect(page.locator('ul.grid > li')).toHaveCount(20);
+  });
+
+  test('Gen 5+ pede as gerações 5 a 9 e mostra Unova e as seguintes', async ({ page }) => {
+    const generations: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === '/api/pokemon' && url.searchParams.has('generation')) {
+        generations.push(url.searchParams.get('generation') ?? '');
+      }
+    });
+
+    await page.getByLabel('Gen 5+ Unova/Moderna').check();
+    await expect(page.locator('main.dex')).toHaveAttribute('data-gen', '5');
+    await expect(page.getByRole('link', { name: /snivy/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /chespin/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /sprigatito/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /bulbasaur/ })).toHaveCount(0);
+    expect(generations.sort()).toEqual(['5', '6', '7', '8', '9']);
+  });
+
+  test('cabe em uma tela estreita', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('heading', { name: 'Pokédex' })).toBeVisible();
+    await expect(page.getByLabel('Gen 5+ Unova/Moderna')).toBeVisible();
+    await expect(page.locator('ul.grid > li').first()).toBeVisible();
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(overflows).toBe(false);
   });
 });
