@@ -3,9 +3,9 @@
   aria-labelledby="maps-title"
   [attr.aria-busy]="view() === 'loading' ? 'true' : null"
 >
-  <h2 id="maps-title">Mapas</h2>
+  <h2 id="maps-title" class="dex-page-title">Mapas</h2>
 
-  <nav class="region-nav" aria-label="Regiões">
+  <nav class="region-nav dex-pages" aria-label="Regiões">
     @for (id of regionIds; track id) {
       <a [routerLink]="['/maps', id]" [attr.aria-current]="id === region() ? 'page' : null">
         {{ regionName(id) }}
@@ -14,6 +14,9 @@
   </nav>
 
   @if (region(); as current) {
+    @if (refreshFailed()) {
+      <p class="message error" role="alert">Não foi possível atualizar os locais.</p>
+    }
     <app-region-map [region]="current">
       @switch (view()) {
         @case ('loading') {
@@ -34,13 +37,15 @@
                   @for (pokemon of group.pokemon; track pokemon.index) {
                     <li>
                       <a
-                        class="pokemon-link"
+                        class="pokemon-link dex-entry"
                         [routerLink]="['/pokemon', pokemon.nationalNumber]"
                         [attr.aria-current]="pokemon.index === selected() ? 'true' : null"
                       >
                         <img [src]="pokemon.imageUrl" alt="" width="40" height="40" />
-                        <span class="number">{{ formatNumber(pokemon.nationalNumber) }}</span>
-                        <span class="name">{{ pokemon.name }}</span>
+                        <span class="number dex-entry-number">{{
+                          formatNumber(pokemon.nationalNumber)
+                        }}</span>
+                        <span class="name dex-entry-name">{{ pokemon.name }}</span>
                       </a>
                     </li>
                   }

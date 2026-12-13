@@ -76,6 +76,11 @@
   border-radius: 0.35rem;
 }
 
+.dex[data-style='gsc'] .dex-screen .dex-list-preview .dex-list-number,
+.dex[data-style='gsc'] .dex-screen .dex-list-preview .dex-list-name {
+  color: var(--control-ink);
+}
+
 .dex[data-style='gsc'] .dex-screen .dex-list-preview img {
   width: 100%;
   aspect-ratio: 1;
@@ -88,4 +93,77 @@
   .dex[data-style='gsc'] .dex-screen .dex-catalog {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .layout,
+.dex[data-style='gsc'] .region-map,
+.dex[data-style='gsc'] app-sync-page section {
+  border: 3px solid var(--trim);
+  border-radius: 0.35rem;
+  background: var(--panel);
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .layout {
+  padding: 0.55rem;
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .dex-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .dex-page-indicator,
+.dex[data-style='gsc'] app-pokemon-detail .dex-page-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .dex-page-indicator::before {
+  content: '◀ ';
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .dex-page-indicator::after {
+  content: ' ▶';
+}
+
+.dex[data-style='gsc'] app-pokemon-detail .tabs {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.dex[data-style='gsc'] .maps-page .region-nav a {
+  border-color: var(--trim);
+  border-width: 2px;
+  border-radius: 0.35rem;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.dex[data-style='gsc'] .maps-page .region-nav a[aria-current='page'] {
+  background: var(--shell-deep);
+  color: var(--control-ink);
+  border-color: var(--trim);
+}
+
+.dex[data-style='gsc'] .pokemon-link::before {
+  content: '▶';
+  visibility: hidden;
+  flex: 0 0 auto;
+}
+
+.dex[data-style='gsc'] .pokemon-link[aria-current='true'] {
+  background: var(--shell-deep);
+  color: var(--control-ink);
+}
+
+.dex[data-style='gsc'] .pokemon-link[aria-current='true']::before {
+  visibility: visible;
+}
+
+.dex[data-style='gsc'] .pokemon-link[aria-current='true'] .dex-entry-number,
+.dex[data-style='gsc'] .pokemon-link[aria-current='true'] .dex-entry-name {
+  color: inherit;
 }

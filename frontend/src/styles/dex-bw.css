@@ -49,3 +49,72 @@
 .dex[data-style='bw'] .dex-screen .dex-list-preview {
   display: none;
 }
+
+.dex[data-style='bw'] app-pokemon-detail .dex-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.dex[data-style='bw'] app-pokemon-detail .dex-page-indicator,
+.dex[data-style='bw'] app-pokemon-detail .dex-page-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dex[data-style='bw'] app-pokemon-detail .tabs {
+  margin: 0;
+  gap: 0;
+  border: 1px solid var(--trim);
+}
+
+.dex[data-style='bw'] app-pokemon-detail .tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+}
+
+.dex[data-style='bw'] app-pokemon-detail .tabs button[aria-selected='true'] {
+  background: var(--trim);
+  color: var(--control-ink);
+  box-shadow: none;
+}
+
+.dex[data-style='bw'] .maps-page .region-nav a,
+.dex[data-style='bw'] app-sync-page section,
+.dex[data-style='bw'] .region-map {
+  border-radius: 0;
+  border-color: var(--trim);
+}
+
+.dex[data-style='bw'] .maps-page .region-nav a[aria-current='page'] {
+  background: var(--trim);
+  color: var(--control-ink);
+  border-color: var(--trim);
+}
+
+.dex[data-style='bw'] .pokemon-link::before {
+  content: '▶';
+  visibility: hidden;
+  flex: 0 0 auto;
+  color: var(--trim);
+}
+
+.dex[data-style='bw'] .pokemon-link[aria-current='true'] {
+  background: transparent;
+  box-shadow: inset 4px 0 0 var(--trim);
+}
+
+.dex[data-style='bw'] .pokemon-link[aria-current='true']::before {
+  visibility: visible;
+}
