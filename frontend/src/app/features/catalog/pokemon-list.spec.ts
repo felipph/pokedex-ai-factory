@@ -156,10 +156,14 @@ describe('PokemonList', () => {
     const link = compiled.querySelector('a') as HTMLAnchorElement;
     const image = compiled.querySelector('img') as HTMLImageElement;
 
-    expect(compiled.querySelector('.number')?.textContent).toContain('#1');
-    expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
-    expect(compiled.querySelector('.types')?.textContent).toContain('grass');
-    expect(compiled.querySelector('.types')?.textContent).toContain('poison');
+    expect(compiled.querySelector('.dex-list-number')?.textContent).toContain('#1');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('bulbasaur');
+    expect(compiled.querySelector('.dex-list-types')?.textContent).toContain('grass');
+    expect(compiled.querySelector('.dex-list-types')?.textContent).toContain('poison');
+    expect(compiled.querySelector('ul.dex-list')).not.toBeNull();
+    expect(compiled.querySelector('.dex-list-item')).not.toBeNull();
+    expect(compiled.querySelector('.dex-list-preview')?.textContent).toContain('Nenhum selecionado.');
+    expect(compiled.querySelector('.dex-pager')).not.toBeNull();
     expect(image.getAttribute('src')).toBe('/api/pokemon/1/image');
     expect(image.getAttribute('src')).not.toContain('pokeapi');
     expect(image.getAttribute('alt')).toBe('');
@@ -208,7 +212,7 @@ describe('PokemonList', () => {
     expect(list.request.params.get('page')).toBe('0');
     list.flush(page([pikachu]));
     await settle();
-    expect(compiled.querySelector('.name')?.textContent).toContain('pikachu');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('pikachu');
   });
 
   it('sends the selected type and keeps the committed query with it', async () => {
@@ -281,7 +285,7 @@ describe('PokemonList', () => {
   it('still lists pokemon when the type catalog fails', async () => {
     const compiled = await render('/', page([pikachu]), 'error');
 
-    expect(compiled.querySelector('.name')?.textContent).toContain('pikachu');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('pikachu');
     expect(compiled.querySelectorAll('#pokemon-type option')).toHaveLength(1);
     expect(compiled.textContent).not.toContain('Nenhum Pokémon sincronizado.');
   });
@@ -310,7 +314,7 @@ describe('PokemonList', () => {
 
     pending[1].flush(page([pikachu]));
     await settle();
-    expect(compiled.querySelector('.name')?.textContent).toContain('pikachu');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('pikachu');
     expect(compiled.textContent).not.toContain('bulbasaur');
   });
 
@@ -328,7 +332,7 @@ describe('PokemonList', () => {
 
     pending[1].flush(page([pikachu]));
     await settle();
-    expect(compiled.querySelector('.name')?.textContent).toContain('pikachu');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('pikachu');
   });
 
   it('resets paging when the filter changes and disables the next page on a single page', async () => {
@@ -378,7 +382,7 @@ describe('PokemonList', () => {
     expect(all.request.params.get('page')).toBe('0');
     all.flush(page([bulbasaur], 2));
     await settle();
-    expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
+    expect(compiled.querySelector('.dex-list-name')?.textContent).toContain('bulbasaur');
   });
 
   it('loads generations 5 through 9 together for Gen 5+', async () => {
@@ -522,7 +526,7 @@ describe('PokemonList', () => {
 
     controls.press('right');
     await settle();
-    const links = () => [...compiled.querySelectorAll('ul.grid a')];
+    const links = () => [...compiled.querySelectorAll('ul.dex-list a')];
     expect(links()[0].getAttribute('aria-current')).toBe('true');
     expect(links()[0].classList.contains('is-selected')).toBe(true);
     expect(router.url).toContain('sel=1');
@@ -542,6 +546,30 @@ describe('PokemonList', () => {
     expect(router.url).toBe('/pokemon/25');
   });
 
+  it('shows the selected item in the preview as the selection moves', async () => {
+    const compiled = await render('/?sel=1', page([bulbasaur, pikachu]), ['grass', 'electric']);
+    const preview = () => compiled.querySelector('.dex-list-preview');
+
+    expect(preview()?.textContent).toContain('bulbasaur');
+    expect(preview()?.querySelector('img')?.getAttribute('src')).toBe('/api/pokemon/1/image');
+
+    TestBed.inject(DexControls).press('right');
+    await settle();
+
+    expect(preview()?.textContent).toContain('pikachu');
+    expect(preview()?.querySelector('img')?.getAttribute('src')).toBe('/api/pokemon/25/image');
+    expect(preview()?.textContent).not.toContain('bulbasaur');
+  });
+
+  it('clears the preview when the selected id is not on the page', async () => {
+    const compiled = await render('/?sel=999', page([bulbasaur]), ['grass']);
+
+    expect(compiled.querySelector('.dex-list-preview')?.textContent).toContain(
+      'Nenhum selecionado.',
+    );
+    expect(compiled.querySelector('.dex-list-preview img')).toBeNull();
+  });
+
   it('moves down by the items that share the first row', async () => {
     const compiled = await render('/', page([bulbasaur, pikachu, charmander, squirtle]), [
       'fire',
@@ -549,7 +577,7 @@ describe('PokemonList', () => {
       'grass',
       'electric',
     ]);
-    const rows = [...compiled.querySelectorAll('ul.grid > li')] as HTMLElement[];
+    const rows = [...compiled.querySelectorAll('ul.dex-list > li')] as HTMLElement[];
     rows.forEach((row, index) => {
       Object.defineProperty(row, 'offsetTop', { configurable: true, value: index < 2 ? 0 : 40 });
     });

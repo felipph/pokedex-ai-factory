@@ -1,0 +1,74 @@
+.dex[data-style='rse'] {
+  --shell: #ef1d1d;
+  --shell-deep: #8f1212;
+  --shell-highlight: #67e8f9;
+  --trim: #d5dbe3;
+  --hinge: #cbd5e1;
+  --hinge-dark: #64748b;
+  --bezel: #94a3b8;
+  --screen: #f8fafc;
+  --screen-edge: #22d3ee;
+  --screen-2: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #334155;
+  --panel: #ffffff;
+  --line: #67e8f9;
+  --control-bg: #0e7490;
+  --control-ink: #ecfeff;
+  --focus: #0891b2;
+  --danger: #9f1239;
+  --screen-radius: 0.3rem;
+  --bezel-size: 0.4rem;
+}
+
+.dex[data-style='rse'] .dex-screen {
+  border-radius: 0.35rem;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list a,
+.dex[data-style='rse'] .dex-screen .dex-list-preview {
+  border-radius: 1.1rem;
+  border-width: 3px;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list a {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  height: auto;
+  padding: 0.45rem 0.8rem;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list img {
+  display: none;
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list-preview {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 11rem;
+  text-align: center;
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 70%);
+}
+
+.dex[data-style='rse'] .dex-screen .dex-list-preview img {
+  width: min(100%, 8rem);
+}
+
+@media (max-width: 40rem) {
+  .dex[data-style='rse'] .dex-screen .dex-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

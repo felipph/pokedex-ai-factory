@@ -1,4 +1,9 @@
-<main class="dex" [attr.data-gen]="dataGen()" [class.is-syncing]="syncing()">
+<main
+  class="dex"
+  [attr.data-gen]="dataGen()"
+  [attr.data-style]="dataStyle()"
+  [class.is-syncing]="syncing()"
+>
   <header class="dex-top">
     <app-sync-indicator />
     <div class="dex-title">

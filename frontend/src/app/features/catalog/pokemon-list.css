@@ -78,19 +78,52 @@ a:focus-visible {
   color: var(--danger, #7f1d1d);
 }
 
-.grid {
+.dex-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.dex-list-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, #d6d3d1);
+  border-radius: 0.5rem;
+}
+
+.dex-list-preview p {
+  margin: 0;
+}
+
+.dex-list-preview img {
+  width: 4.5rem;
+  max-width: 100%;
+}
+
+.dex-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
   gap: 0.75rem;
+  min-width: 0;
 }
 
-.grid a {
+.dex-list-item {
+  min-width: 0;
+}
+
+.dex-list a {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
   box-sizing: border-box;
   padding: 0.75rem;
   text-decoration: none;
@@ -100,16 +133,16 @@ a:focus-visible {
   border-radius: 0.5rem;
 }
 
-.grid a:hover,
-.grid a.is-selected {
+.dex-list a:hover,
+.dex-list a.is-selected {
   border-color: var(--focus, #1c1917);
 }
 
-.grid a.is-selected {
+.dex-list a.is-selected {
   box-shadow: inset 0 0 0 2px var(--focus, #1c1917);
 }
 
-img {
+.dex-list img {
   width: 6.5rem;
   max-width: 100%;
   height: auto;
@@ -118,16 +151,17 @@ img {
   align-self: center;
 }
 
-.number {
+.dex-list-number {
   color: var(--muted, #57534e);
   font-size: 0.875rem;
 }
 
-.name {
+.dex-list-name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.types {
+.dex-list-types {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
@@ -136,7 +170,7 @@ img {
   padding: 0;
 }
 
-.types li {
+.dex-list-types li {
   border: 0;
   border-radius: 999px;
   padding: 0.125rem 0.55rem;
@@ -145,13 +179,17 @@ img {
   line-height: 1.4;
 }
 
-nav {
+.dex-pager {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.dex-pager-total {
+  display: none;
 }
 
 @media (max-width: 36rem) {

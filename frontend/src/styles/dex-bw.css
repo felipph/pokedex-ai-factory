@@ -1,0 +1,51 @@
+.dex[data-style='bw'] {
+  --shell: #14080c;
+  --shell-deep: #050203;
+  --shell-highlight: #ff2d55;
+  --trim: #ff2d55;
+  --hinge: #ff2d55;
+  --hinge-dark: #7f1d1d;
+  --bezel: #1a1a1a;
+  --screen: #0a0a0c;
+  --screen-edge: #ff2d55;
+  --screen-2: #18181b;
+  --ink: #f8fafc;
+  --muted: #cbd5e1;
+  --panel: #18181b;
+  --line: #fb7185;
+  --control-bg: #ff2d55;
+  --control-ink: #0a0a0c;
+  --focus: #fda4af;
+  --danger: #fecdd3;
+  --screen-radius: 0;
+  --bezel-size: 0.4rem;
+  border-width: 1px;
+  border-color: var(--trim);
+  border-radius: 0;
+  box-shadow:
+    0 0 0 1px #ff2d55,
+    0 18px 50px rgb(0 0 0 / 55%);
+}
+
+.dex[data-style='bw'] .dex-screen,
+.dex[data-style='bw'] .dex-bezel,
+.dex[data-style='bw'] .dex-controls {
+  border-radius: 0;
+}
+
+.dex[data-style='bw'] .dex-screen .dex-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+}
+
+.dex[data-style='bw'] .dex-screen .dex-list a,
+.dex[data-style='bw'] .dex-screen .dex-list-preview {
+  border-radius: 0;
+}
+
+.dex[data-style='bw'] .dex-screen .dex-list a.is-selected {
+  box-shadow: inset 4px 0 0 var(--trim);
+}
+
+.dex[data-style='bw'] .dex-screen .dex-list-preview {
+  display: none;
+}

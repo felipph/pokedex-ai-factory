@@ -1,0 +1,91 @@
+.dex[data-style='gsc'] {
+  --shell: #722f37;
+  --shell-deep: #3e151b;
+  --shell-highlight: #d4af37;
+  --trim: #d4af37;
+  --hinge: #f3e2a4;
+  --hinge-dark: #8a6a2f;
+  --bezel: #4a3b2a;
+  --screen: #ffd78a;
+  --screen-edge: #c9a227;
+  --screen-2: #e8d48b;
+  --ink: #3a2508;
+  --muted: #5c3d12;
+  --panel: #fff3d0;
+  --line: #c9a227;
+  --control-bg: #3e151b;
+  --control-ink: #f8e7b0;
+  --focus: #fff8dc;
+  --danger: #7f1d1d;
+  --screen-radius: 0.8rem;
+}
+
+.dex[data-style='gsc'] .dex-hinge {
+  height: 1rem;
+  background: linear-gradient(180deg, #fff6d2, #d4af37 42%, #8a6a2f);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-catalog {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list a {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.5rem;
+  height: auto;
+  padding: 0.35rem 0.4rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list a.is-selected {
+  background: var(--shell-deep);
+  color: var(--control-ink);
+  border-bottom-color: var(--shell-deep);
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list a.is-selected .dex-list-number {
+  color: inherit;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list img {
+  display: none;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list-preview {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  background: var(--shell-deep);
+  color: var(--control-ink);
+  border: 3px solid var(--trim);
+  border-radius: 0.35rem;
+}
+
+.dex[data-style='gsc'] .dex-screen .dex-list-preview img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .dex[data-style='gsc'] .dex-screen .dex-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

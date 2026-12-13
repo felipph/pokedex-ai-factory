@@ -79,6 +79,7 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('Sincronizar');
     const dex = compiled.querySelector('main.dex');
     expect(dex?.getAttribute('data-gen')).toBeNull();
+    expect(dex?.getAttribute('data-style')).toBe('bw');
     expect(dex?.classList.contains('is-syncing')).toBe(false);
     expect(compiled.querySelector('.led-lens')).not.toBeNull();
     expect(compiled.querySelector('.led-red')).not.toBeNull();
@@ -131,6 +132,7 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(compiled.querySelector('main.dex')?.getAttribute('data-gen')).toBe('1');
+    expect(compiled.querySelector('main.dex')?.getAttribute('data-style')).toBe('rby');
 
     const all = compiled.querySelector('#generation-all') as HTMLInputElement;
     all.checked = true;
@@ -145,6 +147,29 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(compiled.querySelector('main.dex')?.getAttribute('data-gen')).toBeNull();
+    expect(compiled.querySelector('main.dex')?.getAttribute('data-style')).toBe('bw');
+
+    const styles = [
+      ['2', 'gsc'],
+      ['3', 'rse'],
+      ['4', 'dppt'],
+      ['5', 'bw'],
+    ] as const;
+    for (const [id, style] of styles) {
+      const input = compiled.querySelector(`#generation-${id}`) as HTMLInputElement;
+      input.checked = true;
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const pending = http.match((request) => request.url === '/api/pokemon');
+      for (const request of pending) {
+        request.flush(pokemonPage());
+      }
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(compiled.querySelector('main.dex')?.getAttribute('data-gen')).toBe(id);
+      expect(compiled.querySelector('main.dex')?.getAttribute('data-style')).toBe(style);
+    }
     fixture.destroy();
   });
 });

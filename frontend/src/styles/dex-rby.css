@@ -1,0 +1,115 @@
+.dex[data-style='rby'] {
+  --shell: #c0392b;
+  --shell-deep: #6b1c14;
+  --shell-highlight: #e74c3c;
+  --trim: #f5f0d0;
+  --hinge: #3d2914;
+  --hinge-dark: #1c1208;
+  --bezel: #1c2a12;
+  --screen: #8bac0f;
+  --screen-edge: #0f380f;
+  --screen-2: #9bbc0f;
+  --ink: #0f380f;
+  --muted: #0f380f;
+  --panel: #9bbc0f;
+  --line: #306230;
+  --control-bg: #0f380f;
+  --control-ink: #9bbc0f;
+  --focus: #f7f7d0;
+  --danger: #4a1020;
+  --dex-font: 'Courier New', ui-monospace, monospace;
+  --screen-radius: 0.35rem;
+  --bezel-size: 1rem;
+  border-width: 8px;
+  border-radius: 0.55rem;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list a {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.55rem;
+  height: auto;
+  padding: 0.2rem 0.35rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list a::before {
+  content: '▶';
+  visibility: hidden;
+  font-size: 0.85rem;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list a.is-selected {
+  background: var(--ink);
+  color: var(--screen);
+  border: 0;
+  box-shadow: none;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list a.is-selected .dex-list-number {
+  color: inherit;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list a.is-selected::before {
+  visibility: visible;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list img,
+.dex[data-style='rby'] .dex-screen .dex-list-types,
+.dex[data-style='rby'] .dex-screen .dex-list-preview {
+  display: none;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list .dex-list-number {
+  font-size: 0;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list .dex-list-number::before {
+  content: 'No.' attr(data-no);
+  font-size: 1rem;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-list-name {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager {
+  gap: 0.45rem;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager-label,
+.dex[data-style='rby'] .dex-screen .dex-pager-page {
+  font-size: 0;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager button:first-of-type .dex-pager-label::before {
+  content: '◀';
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager button:last-of-type .dex-pager-label::before {
+  content: '▶';
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager-page::before {
+  content: attr(data-page);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.dex[data-style='rby'] .dex-screen .dex-pager-total {
+  display: inline;
+  margin-left: -0.4rem;
+}
