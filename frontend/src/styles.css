@@ -366,10 +366,40 @@ body {
   animation: dex-page-in var(--dex-transition) ease-out both;
 }
 
+.dex-page-swap {
+  animation-duration: var(--dex-transition);
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
 @keyframes dex-page-in {
   from {
     opacity: 0;
     translate: 0 4px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes dex-page-swap {
+  from {
+    opacity: 0;
+    translate: 0.5rem 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes dex-page-swap-alt {
+  from {
+    opacity: 0;
+    translate: 0.5rem 0;
   }
 
   to {

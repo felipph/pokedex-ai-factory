@@ -8,6 +8,8 @@ import {
   mapKind,
   nextTab,
   orderedMoves,
+  parseDetailPage,
+  stepPage,
   regionsOf,
   statBarPercent,
   statLabel,
@@ -55,13 +57,33 @@ describe('detail model', () => {
     expect(damageLabel('cool')).toBe('Cool');
   });
 
-  it('walks the detail tabs from the keyboard and ignores other keys', () => {
-    expect(nextTab('overview', 'ArrowRight')).toBe('matchups');
-    expect(nextTab('overview', 'ArrowDown')).toBe('matchups');
-    expect(nextTab('overview', 'ArrowLeft')).toBe('encounters');
-    expect(nextTab('encounters', 'ArrowUp')).toBe('moves');
+  it('parses the detail page and falls back to overview', () => {
+    expect(parseDetailPage(null)).toBe('overview');
+    expect(parseDetailPage('')).toBe('overview');
+    expect(parseDetailPage('nope')).toBe('overview');
+    expect(parseDetailPage('overview')).toBe('overview');
+    expect(parseDetailPage('matchups')).toBe('matchups');
+    expect(parseDetailPage('moves')).toBe('moves');
+    expect(parseDetailPage('encounters')).toBe('encounters');
+  });
+
+  it('steps between pages and stops at the edges', () => {
+    expect(stepPage('matchups', 'left')).toBe('overview');
+    expect(stepPage('matchups', 'right')).toBe('moves');
+    expect(stepPage('moves', 'right')).toBe('encounters');
+    expect(stepPage('encounters', 'left')).toBe('moves');
+    expect(stepPage('overview', 'left')).toBeNull();
+    expect(stepPage('overview', 'right')).toBe('matchups');
+    expect(stepPage('encounters', 'right')).toBeNull();
+  });
+
+  it('jumps with Home and End and leaves the arrows to the d-pad', () => {
     expect(nextTab('moves', 'Home')).toBe('overview');
     expect(nextTab('overview', 'End')).toBe('encounters');
+    expect(nextTab('overview', 'ArrowRight')).toBeNull();
+    expect(nextTab('overview', 'ArrowDown')).toBeNull();
+    expect(nextTab('overview', 'ArrowLeft')).toBeNull();
+    expect(nextTab('encounters', 'ArrowUp')).toBeNull();
     expect(nextTab('moves', 'k')).toBeNull();
   });
 

@@ -25,14 +25,14 @@ const DAMAGE_LABELS: Record<string, string> = {
   status: 'Status',
 };
 
-export const DETAIL_TABS = [
-  { id: 'overview', label: 'Visão geral' },
-  { id: 'matchups', label: 'Força e fraqueza' },
+export const DETAIL_PAGES = [
+  { id: 'overview', label: 'Dados' },
+  { id: 'matchups', label: 'Tipos' },
   { id: 'moves', label: 'Golpes' },
-  { id: 'encounters', label: 'Onde encontrar' },
+  { id: 'encounters', label: 'Encontros' },
 ] as const;
 
-export type DetailTab = (typeof DETAIL_TABS)[number]['id'];
+export type DetailPage = (typeof DETAIL_PAGES)[number]['id'];
 
 export interface EffectivenessGroup {
   id: string;
@@ -151,20 +151,25 @@ export function damageLabel(value: string | null | undefined): string {
   return DAMAGE_LABELS[key] ?? readablePlace(value);
 }
 
-export function nextTab(current: DetailTab, key: string): DetailTab | null {
-  const ids = DETAIL_TABS.map((tab) => tab.id);
-  const index = ids.indexOf(current);
-  if (key === 'ArrowRight' || key === 'ArrowDown') {
-    return ids[(index + 1) % ids.length];
-  }
-  if (key === 'ArrowLeft' || key === 'ArrowUp') {
-    return ids[(index - 1 + ids.length) % ids.length];
-  }
+export function parseDetailPage(raw: string | null): DetailPage {
+  const match = DETAIL_PAGES.find((item) => item.id === raw);
+  return match?.id ?? 'overview';
+}
+
+/** Próxima página, ou null na borda. Não dá a volta. */
+export function stepPage(current: DetailPage, direction: 'left' | 'right'): DetailPage | null {
+  const ids = DETAIL_PAGES.map((item) => item.id);
+  const next = direction === 'right' ? ids.indexOf(current) + 1 : ids.indexOf(current) - 1;
+  return ids[next] ?? null;
+}
+
+/** Home e End no tablist. As setas ficam com o d-pad (`stepPage`). */
+export function nextTab(_current: DetailPage, key: string): DetailPage | null {
   if (key === 'Home') {
-    return ids[0];
+    return DETAIL_PAGES[0].id;
   }
   if (key === 'End') {
-    return ids[ids.length - 1];
+    return DETAIL_PAGES[DETAIL_PAGES.length - 1].id;
   }
   return null;
 }

@@ -1,5 +1,5 @@
 <section class="dex-page" aria-labelledby="detail-title" [attr.aria-busy]="view() === 'loading'">
-  <a routerLink="/">Voltar</a>
+  <a href="/" (click)="onBack($event)">Voltar</a>
 
   @switch (view()) {
     @case ('loading') {
@@ -43,15 +43,15 @@
               aria-label="Seções do Pokémon"
               (keydown)="onTabKey($event)"
             >
-              @for (item of detailTabs; track item.id) {
+              @for (item of detailPages; track item.id) {
                 <button
                   type="button"
                   role="tab"
                   [id]="'tab-' + item.id"
-                  [attr.aria-selected]="tab() === item.id"
-                  [attr.aria-controls]="'panel-' + item.id"
-                  [attr.tabindex]="tab() === item.id ? 0 : -1"
-                  (click)="selectTab(item.id)"
+                  [attr.aria-selected]="page() === item.id"
+                  [attr.aria-controls]="page() === item.id ? 'panel-' + item.id : null"
+                  [attr.tabindex]="page() === item.id ? 0 : -1"
+                  (click)="selectPage(item.id)"
                 >
                   {{ item.label }}
                 </button>
@@ -59,13 +59,14 @@
             </div>
 
             <div
-              class="panel"
+              class="panel dex-page-swap"
+              [style.animation-name]="swapName()"
               role="tabpanel"
-              [id]="'panel-' + tab()"
-              [attr.aria-labelledby]="'tab-' + tab()"
+              [id]="'panel-' + page()"
+              [attr.aria-labelledby]="'tab-' + page()"
               tabindex="0"
             >
-              @switch (tab()) {
+              @switch (page()) {
                 @case ('overview') {
                   <h3>Atributos</h3>
                   <dl>
