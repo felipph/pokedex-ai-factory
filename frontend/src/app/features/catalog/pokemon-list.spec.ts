@@ -2,34 +2,22 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PokemonPage } from '../core/pokemon-api.service';
-import { TYPE_BADGE_COLORS } from '../core/type-badge';
-import { GenerationSelection } from '../generation/generation';
+import { PokemonPage } from '../../core/api/catalog.models';
+import { GenerationSelection } from '../../core/generation/generation';
+import { TYPE_BADGE_COLORS } from '../../shared/type-badge';
+import { pokemonListItem, pokemonPage } from '../../../testing/catalog-fixtures';
 import { PokemonList } from './pokemon-list';
 
 function page(items: PokemonPage['items'], totalPages = items.length > 0 ? 1 : 0): PokemonPage {
-  return {
-    page: 0,
-    size: 20,
-    totalElements: items.length,
-    totalPages,
-    items,
-  };
+  return pokemonPage({ items, totalElements: items.length, totalPages });
 }
 
-const bulbasaur = {
-  nationalNumber: 1,
-  name: 'bulbasaur',
-  types: ['grass', 'poison'],
-  imageUrl: '/api/pokemon/1/image',
-};
-
-const pikachu = {
+const bulbasaur = pokemonListItem();
+const pikachu = pokemonListItem({
   nationalNumber: 25,
   name: 'pikachu',
   types: ['electric'],
-  imageUrl: '/api/pokemon/25/image',
-};
+});
 
 describe('PokemonList', () => {
   let fixture: ComponentFixture<PokemonList>;
@@ -381,18 +369,8 @@ describe('PokemonList', () => {
     expect(generations).toEqual(['5', '6', '7', '8', '9']);
     expect(pending.every((candidate) => candidate.request.params.get('page') === '0')).toBe(true);
 
-    const snivy = {
-      nationalNumber: 495,
-      name: 'snivy',
-      types: ['grass'],
-      imageUrl: '/api/pokemon/495/image',
-    };
-    const chespin = {
-      nationalNumber: 650,
-      name: 'chespin',
-      types: ['grass'],
-      imageUrl: '/api/pokemon/650/image',
-    };
+    const snivy = pokemonListItem({ nationalNumber: 495, name: 'snivy', types: ['grass'] });
+    const chespin = pokemonListItem({ nationalNumber: 650, name: 'chespin', types: ['grass'] });
     for (const candidate of pending) {
       const generation = candidate.request.params.get('generation');
       if (generation === '5') {

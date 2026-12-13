@@ -1,7 +1,7 @@
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
-import { PokemonDetail } from './pokemon-detail/pokemon-detail';
-import { PokemonList } from './pokemon-list/pokemon-list';
+import { PokemonDetail } from './features/detail/pokemon-detail';
+import { PokemonList } from './features/catalog/pokemon-list';
 
 describe('appConfig', () => {
   it('registers the shell providers, the catalog route and the detail route', () => {

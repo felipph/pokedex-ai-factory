@@ -1,4 +1,11 @@
-import type { PokemonEncounter, PokemonMove, TypeEffectiveness } from '../core/pokemon-api.service';
+import type {
+  PokemonEncounter,
+  PokemonMove,
+  TypeEffectiveness,
+} from '../../core/api/catalog.models';
+import { readablePlace, regionKey } from '../../shared/places';
+
+export { readablePlace, regionKey, regionLabel } from '../../shared/places';
 
 /** Stat bar scale. A value of 255 fills the meter. */
 export const STAT_MAX = 255;
@@ -16,20 +23,6 @@ const DAMAGE_LABELS: Record<string, string> = {
   physical: 'Físico',
   special: 'Especial',
   status: 'Status',
-};
-
-const REGION_LABELS: Record<string, string> = {
-  kanto: 'Kanto',
-  johto: 'Johto',
-  hoenn: 'Hoenn',
-  sinnoh: 'Sinnoh',
-  unova: 'Unova',
-  kalos: 'Kalos',
-  alola: 'Alola',
-  galar: 'Galar',
-  hisui: 'Hisui',
-  paldea: 'Paldea',
-  desconhecida: 'Região desconhecida',
 };
 
 export const DETAIL_TABS = [
@@ -156,31 +149,6 @@ export function damageLabel(value: string | null | undefined): string {
   }
   const key = value.trim().toLowerCase();
   return DAMAGE_LABELS[key] ?? readablePlace(value);
-}
-
-export function readablePlace(slug: string): string {
-  const cleaned = slug
-    .trim()
-    .toLowerCase()
-    .replace(/-area$/, '')
-    .replace(/^(?:kanto-)?route-(\d+)$/, 'rota $1')
-    .replace(/^mt-/, 'mt. ')
-    .replace(/-/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return cleaned.replace(
-    /(^|\s)(\p{L})/gu,
-    (_, lead: string, letter: string) => lead + letter.toUpperCase(),
-  );
-}
-
-export function regionKey(region: string | null | undefined): string {
-  const key = (region ?? '').trim().toLowerCase();
-  return key === '' ? 'desconhecida' : key;
-}
-
-export function regionLabel(region: string): string {
-  return REGION_LABELS[regionKey(region)] ?? readablePlace(region);
 }
 
 export function nextTab(current: DetailTab, key: string): DetailTab | null {

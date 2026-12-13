@@ -3,29 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
-import { PokemonDetail as PokemonDetailData } from '../core/pokemon-api.service';
+import { pokemonDetail } from '../../../testing/catalog-fixtures';
 import { PokemonDetail } from './pokemon-detail';
 
-const bulbasaur: PokemonDetailData = {
-  nationalNumber: 1,
-  name: 'bulbasaur',
-  types: ['grass', 'poison'],
-  stats: [
-    { name: 'hp', value: 45 },
-    { name: 'attack', value: 49 },
-    { name: 'defense', value: 49 },
-    { name: 'special-attack', value: 65 },
-    { name: 'special-defense', value: 65 },
-    { name: 'speed', value: 45 },
-  ],
-  abilities: [
-    { name: 'overgrow', hidden: false },
-    { name: 'chlorophyll', hidden: true },
-  ],
-  imageUrl: '/api/pokemon/1/image',
-};
+const bulbasaur = pokemonDetail();
 
-const charizard: PokemonDetailData = {
+const charizard = pokemonDetail({
   nationalNumber: 6,
   name: 'charizard',
   types: ['fire', 'flying'],
@@ -41,8 +24,7 @@ const charizard: PokemonDetailData = {
     { name: 'blaze', hidden: false },
     { name: 'solar-power', hidden: true },
   ],
-  imageUrl: '/api/pokemon/6/image',
-};
+});
 
 describe('PokemonDetail', () => {
   let http: HttpTestingController;
