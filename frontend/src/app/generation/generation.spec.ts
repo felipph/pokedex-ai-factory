@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GENERATIONS, GenerationSelection } from './generation';
+import { catalogGenerations, GENERATIONS, GenerationSelection } from './generation';
 
 describe('GenerationSelection', () => {
   let selection: GenerationSelection;
@@ -32,5 +32,12 @@ describe('GenerationSelection', () => {
 
     selection.select('all');
     expect(selection.current()).toBe('all');
+  });
+
+  it('maps Gen 5+ to generations 5 through 9 and the others to one generation', () => {
+    expect(catalogGenerations('all')).toBeNull();
+    expect(catalogGenerations('1')).toEqual([1]);
+    expect(catalogGenerations('4')).toEqual([4]);
+    expect(catalogGenerations('5')).toEqual([5, 6, 7, 8, 9]);
   });
 });

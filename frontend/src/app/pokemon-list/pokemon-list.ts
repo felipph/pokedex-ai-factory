@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PokemonApiService, PokemonPage } from '../core/pokemon-api.service';
 import { typeBadgeColors } from '../core/type-badge';
-import { GenerationSelection } from '../generation/generation';
+import { catalogGenerations, GenerationSelection } from '../generation/generation';
 import { SyncCatalogRefresh } from '../sync/sync-catalog-refresh';
 
 type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
@@ -130,9 +130,13 @@ export class PokemonList {
     this.loading.set(true);
     this.listError.set(false);
 
-    const selected = this.generations.current();
     this.api
-      .list(this.pageIndex(), this.query(), this.type(), selected === 'all' ? null : selected)
+      .list(
+        this.pageIndex(),
+        this.query(),
+        this.type(),
+        catalogGenerations(this.generations.current()),
+      )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

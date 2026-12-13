@@ -16,6 +16,21 @@ export function isGenerationId(value: string): value is GenerationId {
   return GENERATIONS.some((generation) => generation.id === value);
 }
 
+/**
+ * Generations the catalog must request for a selector id.
+ * `null` means the whole catalog. Gen 5+ is the modern range 5–9 because the
+ * API matches `generation` exactly and stores Unova through Paldea as 5–9.
+ */
+export function catalogGenerations(id: GenerationId): number[] | null {
+  if (id === 'all') {
+    return null;
+  }
+  if (id === '5') {
+    return [5, 6, 7, 8, 9];
+  }
+  return [Number(id)];
+}
+
 @Injectable({ providedIn: 'root' })
 export class GenerationSelection {
   private readonly changes = new Subject<GenerationId>();

@@ -91,25 +91,38 @@ function syncBody(state: SyncState) {
   return { state, finishedAt: null, message: null, importedCount: null };
 }
 
+/** Inclusive national-number bounds. `generation` is an exact match, as on the backend. */
+const GENERATION_RANGES: Record<string, [number, number]> = {
+  '1': [1, 151],
+  '2': [152, 251],
+  '3': [252, 386],
+  '4': [387, 493],
+  '5': [494, 649],
+  '6': [650, 721],
+  '7': [722, 809],
+  '8': [810, 905],
+  '9': [906, 1025],
+};
+
+const LATER_GENERATIONS: CatalogItem[] = [
+  item(495, 'snivy', ['grass']),
+  item(650, 'chespin', ['grass']),
+  item(906, 'sprigatito', ['grass']),
+];
+
 function inGeneration(nationalNumber: number, generation: string): boolean {
-  switch (generation) {
-    case '1':
-      return nationalNumber >= 1 && nationalNumber <= 151;
-    case '2':
-      return nationalNumber >= 152 && nationalNumber <= 251;
-    case '3':
-      return nationalNumber >= 252 && nationalNumber <= 386;
-    case '4':
-      return nationalNumber >= 387 && nationalNumber <= 493;
-    case '5':
-      return nationalNumber >= 494;
-    default:
-      return true;
+  if (generation === '') {
+    return true;
   }
+  const range = GENERATION_RANGES[generation];
+  return range != null && nationalNumber >= range[0] && nationalNumber <= range[1];
 }
 
 function catalogItems(q: string, type: string, generation: string): CatalogItem[] {
-  let items = q === 'pika' ? [PIKACHU] : q === '' ? FIRST_PAGE : [];
+  let items = q === 'pika' ? [PIKACHU] : q === '' ? [...FIRST_PAGE] : [];
+  if (q === '' && type === '' && generation !== '') {
+    items = [...items, ...LATER_GENERATIONS];
+  }
   items = items.filter((entry) => inGeneration(entry.nationalNumber, generation));
   if (type === '') {
     return items;

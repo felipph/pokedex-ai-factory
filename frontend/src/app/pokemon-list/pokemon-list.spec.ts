@@ -151,10 +151,7 @@ describe('PokemonList', () => {
 
   it('colors every official type on the card', async () => {
     const types = Object.keys(TYPE_BADGE_COLORS);
-    const compiled = await render(
-      page([{ ...bulbasaur, types }]),
-      types,
-    );
+    const compiled = await render(page([{ ...bulbasaur, types }]), types);
     const badges = [...compiled.querySelectorAll('.type-badge')];
 
     expect(badges).toHaveLength(18);
@@ -370,6 +367,46 @@ describe('PokemonList', () => {
     all.flush(page([bulbasaur], 2));
     await settle();
     expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
+  });
+
+  it('loads generations 5 through 9 together for Gen 5+', async () => {
+    const compiled = await render(page([bulbasaur]), ['grass']);
+    TestBed.inject(GenerationSelection).select('5');
+    await settle();
+
+    const pending = http.match((candidate) => candidate.url === '/api/pokemon');
+    const generations = pending
+      .map((candidate) => candidate.request.params.get('generation'))
+      .sort();
+    expect(generations).toEqual(['5', '6', '7', '8', '9']);
+    expect(pending.every((candidate) => candidate.request.params.get('page') === '0')).toBe(true);
+
+    const snivy = {
+      nationalNumber: 495,
+      name: 'snivy',
+      types: ['grass'],
+      imageUrl: '/api/pokemon/495/image',
+    };
+    const chespin = {
+      nationalNumber: 650,
+      name: 'chespin',
+      types: ['grass'],
+      imageUrl: '/api/pokemon/650/image',
+    };
+    for (const candidate of pending) {
+      const generation = candidate.request.params.get('generation');
+      if (generation === '5') {
+        candidate.flush(page([snivy]));
+      } else if (generation === '6') {
+        candidate.flush(page([chespin]));
+      } else {
+        candidate.flush(page([]));
+      }
+    }
+    await settle();
+    expect(compiled.textContent).toContain('snivy');
+    expect(compiled.textContent).toContain('chespin');
+    expect(compiled.textContent).not.toContain('bulbasaur');
   });
 
   it('offers every catalog type after Todos os tipos', async () => {
