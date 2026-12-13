@@ -10,6 +10,7 @@ describe('appConfig', () => {
       { path: '', component: PokemonList },
       { path: 'pokemon/:nationalNumber', component: PokemonDetail },
       { path: 'sync', component: SyncPage },
+      { path: '**', redirectTo: '' },
     ]);
     expect(appConfig.providers).toHaveLength(3);
   });

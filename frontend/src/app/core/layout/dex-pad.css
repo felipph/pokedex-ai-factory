@@ -1,0 +1,110 @@
+.dpad {
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 auto;
+}
+
+.dpad-vert,
+.dpad-horiz {
+  position: absolute;
+  background: #292524;
+  border-radius: 0.35rem;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 30%);
+}
+
+.dpad-vert {
+  width: 1.4rem;
+  height: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dpad-horiz {
+  height: 1.4rem;
+  width: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pad,
+.btn-round {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.pad {
+  position: absolute;
+  z-index: 1;
+  background: transparent;
+}
+
+.up,
+.down {
+  left: 50%;
+  width: 1.7rem;
+  height: 1.55rem;
+  transform: translateX(-50%);
+}
+
+.up {
+  top: 0;
+}
+
+.down {
+  bottom: 0;
+}
+
+.left,
+.right {
+  top: 50%;
+  width: 1.55rem;
+  height: 1.7rem;
+  transform: translateY(-50%);
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+.dex-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.btn-round {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #57534e, #1c1917 70%);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 45%),
+    0 1px 0 rgb(255 255 255 / 30%);
+}
+
+.btn-small {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.pad:focus-visible,
+.btn-round:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .dpad {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}

@@ -7,4 +7,5 @@ export const routes: Routes = [
   { path: '', component: PokemonList },
   { path: 'pokemon/:nationalNumber', component: PokemonDetail },
   { path: 'sync', component: SyncPage },
+  { path: '**', redirectTo: '' },
 ];

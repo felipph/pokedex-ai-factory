@@ -1,0 +1,5 @@
+<nav aria-label="Menu principal">
+  <a routerLink="/" [attr.aria-current]="current() === 'pokedex' ? 'page' : null">Pokédex</a>
+  <a routerLink="/maps/kanto" [attr.aria-current]="current() === 'maps' ? 'page' : null">Mapas</a>
+  <a routerLink="/sync" [attr.aria-current]="current() === 'sync' ? 'page' : null">Sync</a>
+</nav>
