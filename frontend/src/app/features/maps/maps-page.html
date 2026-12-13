@@ -1,0 +1,57 @@
+<section
+  class="dex-page maps-page"
+  aria-labelledby="maps-title"
+  [attr.aria-busy]="view() === 'loading' ? 'true' : null"
+>
+  <h2 id="maps-title">Mapas</h2>
+
+  <nav class="region-nav" aria-label="Regiões">
+    @for (id of regionIds; track id) {
+      <a [routerLink]="['/maps', id]" [attr.aria-current]="id === region() ? 'page' : null">
+        {{ regionName(id) }}
+      </a>
+    }
+  </nav>
+
+  @if (region(); as current) {
+    <app-region-map [region]="current">
+      @switch (view()) {
+        @case ('loading') {
+          <p class="message" role="status">Carregando locais.</p>
+        }
+        @case ('error') {
+          <p class="message error" role="alert">Não foi possível carregar os locais.</p>
+        }
+        @case ('empty') {
+          <p class="message" role="status">Nenhum encontro desta região no catálogo local.</p>
+        }
+        @case ('ready') {
+          <ol class="locations">
+            @for (group of groups(); track group.locationArea) {
+              <li>
+                <h3>{{ group.label }}</h3>
+                <ul>
+                  @for (pokemon of group.pokemon; track pokemon.index) {
+                    <li>
+                      <a
+                        class="pokemon-link"
+                        [routerLink]="['/pokemon', pokemon.nationalNumber]"
+                        [attr.aria-current]="pokemon.index === selected() ? 'true' : null"
+                      >
+                        <img [src]="pokemon.imageUrl" alt="" width="40" height="40" />
+                        <span class="number">{{ formatNumber(pokemon.nationalNumber) }}</span>
+                        <span class="name">{{ pokemon.name }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </li>
+            }
+          </ol>
+        }
+      }
+    </app-region-map>
+  } @else {
+    <p class="message" role="status">Carregando locais.</p>
+  }
+</section>

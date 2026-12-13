@@ -1,0 +1,44 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.region-map {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.region-map-figure,
+.region-map-list {
+  margin: 0;
+  min-width: 0;
+}
+
+.region-map img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted, #57534e);
+  font-size: 0.875rem;
+}
+
+.region-map-unavailable {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--line, #d6d3d1);
+  border-radius: 0.5rem;
+  background: var(--panel, #fafaf9);
+  color: var(--ink, #1c1917);
+}
+
+@media (max-width: 600px) {
+  .region-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

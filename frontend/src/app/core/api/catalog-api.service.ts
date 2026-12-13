@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
-import { PokemonDetail, PokemonListItem, PokemonPage } from './catalog.models';
+import { PokemonDetail, PokemonListItem, PokemonPage, RegionLocations } from './catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogApiService {
@@ -85,6 +85,10 @@ export class CatalogApiService {
 
   detail(nationalNumber: number): Observable<PokemonDetail> {
     return this.http.get<PokemonDetail>(`/api/pokemon/${nationalNumber}`);
+  }
+
+  regionLocations(region: string): Observable<RegionLocations> {
+    return this.http.get<RegionLocations>(`/api/regions/${encodeURIComponent(region)}/locations`);
   }
 
   imageUrl(nationalNumber: number): string {
