@@ -2,9 +2,8 @@ package dev.pokedex.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import dev.pokedex.catalog.PokemonEncounter;
-import dev.pokedex.catalog.PokemonEncounterVersion;
+import dev.pokedex.catalog.domain.PokemonEncounter;
+import dev.pokedex.catalog.domain.PokemonEncounterVersion;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
