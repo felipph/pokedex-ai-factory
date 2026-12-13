@@ -17,12 +17,19 @@ describe('region maps', () => {
     expect(Object.keys(REGION_MAPS)).toEqual([...REGION_IDS]);
   });
 
-  it('points each region at a public webp or png under /maps/', () => {
+  it('points each region at a public webp and a 960w srcset candidate', () => {
     for (const id of REGION_IDS) {
-      expect(REGION_MAPS[id].file).toMatch(/^\/maps\/[a-z]+\.(webp|png)$/);
-      expect(REGION_MAPS[id].file).toBe(`/maps/${id}.webp`);
-      expect(REGION_MAPS[id].credit).toBe('Bulbapedia');
+      const asset = REGION_MAPS[id];
+      expect(asset.file).toBe(`/maps/${id}.webp`);
+      expect(asset.credit).toBe('Bulbapedia');
+      expect(asset.width).toBeGreaterThan(960);
+      expect(asset.height).toBeGreaterThan(0);
+      expect(asset.srcset).toBe(`/maps/${id}-960.webp 960w, /maps/${id}.webp ${asset.width}w`);
     }
+    expect(REGION_MAPS.kanto.width).toBe(1600);
+    expect(REGION_MAPS.kanto.height).toBe(1131);
+    expect(REGION_MAPS.galar.width).toBe(1554);
+    expect(REGION_MAPS.galar.height).toBe(2198);
   });
 
   it('accepts a canonical id and rejects unknown or uppercase text', () => {

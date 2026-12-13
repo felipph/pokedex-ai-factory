@@ -16,7 +16,10 @@ type MapsView = 'loading' | 'error' | 'empty' | 'ready';
 interface RegionLoad {
   ok: boolean;
   locations: RegionLocation[];
+  selected: number;
 }
+
+type LoadReason = 'route' | 'refresh';
 
 interface RegionPokemonEntry extends RegionPokemon {
   index: number;
@@ -70,17 +73,25 @@ export class MapsPage {
 
   constructor() {
     merge(
-      this.route.paramMap.pipe(map((params) => params.get('region'))),
-      this.syncRefresh.refreshed$.pipe(map(() => this.route.snapshot.paramMap.get('region'))),
+      this.route.paramMap.pipe(
+        map((params) => ({ raw: params.get('region'), reason: 'route' as const })),
+      ),
+      this.syncRefresh.refreshed$.pipe(
+        map(() => ({
+          raw: this.route.snapshot.paramMap.get('region'),
+          reason: 'refresh' as const,
+        })),
+      ),
     )
       .pipe(
-        switchMap((raw) => this.fetch(raw)),
+        switchMap((request) => this.fetch(request.raw, request.reason)),
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
         this.loading.set(false);
         this.loadError.set(!result.ok);
         this.locations.set(result.ok ? result.locations : []);
+        this.selected.set(result.selected);
       });
 
     this.controls.bind((command) => this.handle(command), this.destroyRef);
@@ -90,20 +101,34 @@ export class MapsPage {
     return `#${String(value).padStart(3, '0')}`;
   }
 
-  private fetch(raw: string | null): Observable<RegionLoad> {
+  private fetch(raw: string | null, reason: LoadReason): Observable<RegionLoad> {
     const id = canonicalRegion(raw);
     if (id == null) {
       void this.router.navigate(['/maps', 'kanto'], { replaceUrl: true });
       return EMPTY;
     }
+    if (raw !== id) {
+      void this.router.navigate(['/maps', id], { replaceUrl: true });
+      return EMPTY;
+    }
+
+    const keep =
+      reason === 'refresh' && this.region() === id && !this.loading() && !this.loadError();
+    const previous = keep ? this.entries()[this.selected()] : undefined;
     this.region.set(id);
-    this.loading.set(true);
-    this.loadError.set(false);
-    this.locations.set([]);
-    this.selected.set(0);
+    if (!keep) {
+      this.loading.set(true);
+      this.loadError.set(false);
+      this.locations.set([]);
+      this.selected.set(0);
+    }
     return this.api.regionLocations(id).pipe(
-      map((body) => ({ ok: true, locations: body.locations })),
-      catchError(() => of({ ok: false, locations: [] })),
+      map((body) => ({
+        ok: true,
+        locations: body.locations,
+        selected: previous == null ? 0 : preservedIndex(body.locations, previous),
+      })),
+      catchError(() => of({ ok: false, locations: [], selected: 0 })),
     );
   }
 
@@ -165,6 +190,33 @@ export class MapsPage {
 function canonicalRegion(raw: string | null): RegionId | null {
   const id = (raw ?? '').trim().toLowerCase();
   return isRegionId(id) ? id : null;
+}
+
+function preservedIndex(
+  locations: readonly RegionLocation[],
+  previous: RegionPokemonEntry,
+): number {
+  const entries = flattenLocations(locations);
+  if (entries.length === 0) {
+    return 0;
+  }
+  const sameSpot = entries[previous.index];
+  if (
+    sameSpot != null &&
+    sameSpot.nationalNumber === previous.nationalNumber &&
+    sameSpot.locationArea === previous.locationArea
+  ) {
+    return previous.index;
+  }
+  const found = entries.findIndex(
+    (entry) =>
+      entry.nationalNumber === previous.nationalNumber &&
+      entry.locationArea === previous.locationArea,
+  );
+  if (found >= 0) {
+    return found;
+  }
+  return Math.min(previous.index, entries.length - 1);
 }
 
 function flattenLocations(locations: readonly RegionLocation[]): RegionPokemonEntry[] {

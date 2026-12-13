@@ -151,18 +151,43 @@ test.describe('catálogo no browser', () => {
     await expect(page.getByRole('cell', { name: 'Especial' })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Encontros' }).click();
-    await expect(page.locator('.map-stage.is-kanto')).toBeVisible();
-    await expect(page.locator('.region-map')).toBeVisible();
-    await page.locator('.place', { hasText: 'Viridian Forest' }).click();
-    await expect(page.locator('.map-tip')).toHaveText('Viridian Forest · 20%');
-    await expect(page.locator('.pin.is-active')).toBeVisible();
+    const map = page.locator('.region-map-figure img');
+    await expect(map).toBeVisible();
+    await expect(map).toHaveAttribute('src', /\/maps\/kanto\./);
+    await expect(map).toHaveAttribute('alt', 'Mapa de Kanto');
+    await expect(page.getByText('Viridian Forest')).toBeVisible();
+    await expect(page.getByText('Chance máx.: 20%')).toBeVisible();
+    await expect(page.getByText('Versões: yellow')).toBeVisible();
+    await expect(page.locator('svg')).toHaveCount(0);
+    await expect(page.locator('.pin')).toHaveCount(0);
+
+    await map.evaluate((img: HTMLImageElement) => (img.decode ? img.decode() : undefined));
+    const gap = await map.evaluate((img: HTMLImageElement) => {
+      const style = getComputedStyle(img);
+      const ratio = window.devicePixelRatio || 1;
+      return {
+        currentSrc: img.currentSrc,
+        naturalWidth: img.naturalWidth,
+        widthGap: img.naturalWidth - ratio * parseFloat(style.width),
+        heightGap: img.naturalHeight - ratio * parseFloat(style.height),
+      };
+    });
+    expect(gap.naturalWidth).toBeGreaterThan(0);
+    expect(gap.currentSrc).toContain('/maps/kanto-960.webp');
+    expect(gap.widthGap).toBeLessThan(1200);
+    expect(gap.heightGap).toBeLessThan(1200);
+
+    const mapBox = await page.locator('.region-map-figure').boundingBox();
+    const listBox = await page.locator('.region-map-list').boundingBox();
+    expect(mapBox).not.toBeNull();
+    expect(listBox).not.toBeNull();
+    expect(listBox!.y).toBeGreaterThan(mapBox!.y);
 
     const overflows = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );
     expect(overflows).toBe(false);
-    const map = await page.locator('.region-map').innerHTML();
-    expect(map).not.toContain('http');
+    expect(await map.getAttribute('src')).not.toContain('http');
   });
 
   test('cabe em uma tela estreita', async ({ page }) => {

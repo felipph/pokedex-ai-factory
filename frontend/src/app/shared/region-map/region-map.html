@@ -2,7 +2,15 @@
   <figure class="region-map-figure">
     @if (asset(); as a) {
       @if (!failed()) {
-        <img [src]="a.file" [alt]="'Mapa de ' + label()" (error)="onImageError()" />
+        <img
+          [src]="a.file"
+          [attr.srcset]="a.srcset"
+          [attr.sizes]="sizes"
+          [width]="a.width"
+          [height]="a.height"
+          [alt]="'Mapa de ' + label()"
+          (error)="onImageError()"
+        />
         <figcaption>Fonte: {{ a.credit }}</figcaption>
       }
     }

@@ -188,112 +188,37 @@
                   }
                 }
                 @case ('encounters') {
-                  @if (pins().length === 0) {
+                  @if (places().length === 0) {
                     <p class="message" role="status">Nenhum local de encontro.</p>
                   } @else {
-                    <div class="finder">
-                      @if (regions().length > 1) {
-                        <div class="region-switch" role="group" aria-label="Região do mapa">
-                          @for (name of regions(); track name) {
-                            <button
-                              type="button"
-                              [attr.aria-pressed]="activeRegion() === name"
-                              (click)="selectRegion(name)"
-                            >
-                              {{ regionText(name) }}
-                            </button>
-                          }
-                        </div>
-                      } @else if (activeRegion(); as only) {
-                        <p class="region-name">{{ regionText(only) }}</p>
-                      }
-                      <ul class="places">
-                        @for (pin of pins(); track pin.key) {
-                          <li>
-                            <button
-                              type="button"
-                              class="place"
-                              [class.is-active]="selectedPin() === pin.key"
-                              [attr.aria-pressed]="selectedPin() === pin.key"
-                              (click)="selectPin(pin.key)"
-                              (mouseenter)="showPin(pin.key)"
-                              (mouseleave)="hidePin()"
-                              (focus)="showPin(pin.key)"
-                              (blur)="hidePin()"
-                            >
-                              <span class="place-name">{{ pin.label }}</span>
-                              <span class="place-meta">{{ pin.versions }}</span>
-                              <span class="place-chance">{{ pin.chance }}%</span>
-                            </button>
-                          </li>
-                        }
-                      </ul>
-                      @if (activeRegion(); as region) {
-                        <div
-                          class="map-stage"
-                          role="group"
-                          [attr.aria-label]="mapLabel()"
-                          [class.is-kanto]="mapKind(region) === 'kanto'"
-                          [class.is-fallback]="mapKind(region) === 'fallback'"
-                        >
-                          <svg
-                            class="region-map"
-                            viewBox="0 0 100 100"
-                            aria-hidden="true"
-                            focusable="false"
+                    @if (regions().length > 1) {
+                      <div class="region-switch" role="group" aria-label="Região do mapa">
+                        @for (name of regions(); track name) {
+                          <button
+                            type="button"
+                            [attr.aria-pressed]="activeRegion() === name"
+                            (click)="selectRegion(name)"
                           >
-                            <rect class="sea" x="0" y="0" width="100" height="100" rx="3" />
-                            @if (mapKind(region) === 'kanto') {
-                              <path
-                                class="land"
-                                d="M14 16c8-8 30-10 42-2 12-8 26-4 34 8 6 8 8 18 4 28 8 6 6 18-2 26-8 14-24 20-40 18-16 2-32-6-38-20-6-10-8-24-6-36 2-8 2-16 6-22z"
-                              />
-                              <path
-                                class="route"
-                                d="M26 78 V24 H64 V56 M44 42 H80 M50 72 H22 M20 90 H36"
-                              />
-                            } @else {
-                              <ellipse class="land" cx="50" cy="52" rx="30" ry="22" />
-                              <text class="region-caption" x="50" y="54" text-anchor="middle">
-                                {{ regionText(region) }}
-                              </text>
-                            }
-                          </svg>
-                          @for (pin of pins(); track pin.key) {
-                            <button
-                              type="button"
-                              class="pin"
-                              [class.is-active]="selectedPin() === pin.key"
-                              [style.left.%]="pin.x"
-                              [style.top.%]="pin.y"
-                              [attr.aria-label]="pin.aria"
-                              [attr.aria-pressed]="selectedPin() === pin.key"
-                              [attr.aria-describedby]="
-                                tooltip()?.key === pin.key ? 'map-tip' : null
-                              "
-                              (click)="selectPin(pin.key)"
-                              (mouseenter)="showPin(pin.key)"
-                              (mouseleave)="hidePin()"
-                              (focus)="showPin(pin.key)"
-                              (blur)="hidePin()"
-                            >
-                              <span class="pin-dot"></span>
-                            </button>
+                            {{ regionText(name) }}
+                          </button>
+                        }
+                      </div>
+                    } @else if (activeRegion(); as only) {
+                      <p class="region-name">{{ regionText(only) }}</p>
+                    }
+                    @if (activeRegion(); as region) {
+                      <app-region-map [region]="region">
+                        <ul class="places">
+                          @for (place of places(); track place.key) {
+                            <li>
+                              <p class="place-name">{{ place.label }}</p>
+                              <p>Chance máx.: {{ place.chance }}%</p>
+                              <p>Versões: {{ place.versions }}</p>
+                            </li>
                           }
-                          @if (tooltip(); as tip) {
-                            <p
-                              class="map-tip"
-                              id="map-tip"
-                              role="tooltip"
-                              [style.left.%]="tip.x"
-                              [style.top.%]="tip.y"
-                            >
-                              {{ tip.label }} · {{ tip.chance }}%
-                            </p>
-                          }
-                        </div>
-                      }
-                    </div>
+                        </ul>
+                      </app-region-map>
+                    }
                   }
                 }
               }

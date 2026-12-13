@@ -15,22 +15,43 @@ export type RegionId = (typeof REGION_IDS)[number];
 
 export interface RegionMapAsset {
   file: string;
+  width: number;
+  height: number;
+  /** 960w derivative plus the original. Narrow layouts download the smaller file. */
+  srcset: string;
   credit: string;
 }
 
+/**
+ * Slot of the map column: the full bezel below 600px, otherwise about 3/5 of the shell.
+ * Kept near the rendered width so a 1× screen picks the 960w file instead of the full raster.
+ */
+export const REGION_MAP_SIZES = '(max-width: 600px) calc(100vw - 3rem), min(36rem, 42vw)';
+
 /** Public URLs under `frontend/public/maps/`. This manifest is the only file-name source. */
 export const REGION_MAPS: Readonly<Record<RegionId, RegionMapAsset>> = {
-  kanto: { file: '/maps/kanto.webp', credit: 'Bulbapedia' },
-  johto: { file: '/maps/johto.webp', credit: 'Bulbapedia' },
-  hoenn: { file: '/maps/hoenn.webp', credit: 'Bulbapedia' },
-  sinnoh: { file: '/maps/sinnoh.webp', credit: 'Bulbapedia' },
-  unova: { file: '/maps/unova.webp', credit: 'Bulbapedia' },
-  kalos: { file: '/maps/kalos.webp', credit: 'Bulbapedia' },
-  alola: { file: '/maps/alola.webp', credit: 'Bulbapedia' },
-  galar: { file: '/maps/galar.webp', credit: 'Bulbapedia' },
-  hisui: { file: '/maps/hisui.webp', credit: 'Bulbapedia' },
-  paldea: { file: '/maps/paldea.webp', credit: 'Bulbapedia' },
+  kanto: mapAsset('kanto', 1600, 1131),
+  johto: mapAsset('johto', 1600, 1074),
+  hoenn: mapAsset('hoenn', 1250, 884),
+  sinnoh: mapAsset('sinnoh', 1280, 905),
+  unova: mapAsset('unova', 1280, 837),
+  kalos: mapAsset('kalos', 1032, 676),
+  alola: mapAsset('alola', 1280, 905),
+  galar: mapAsset('galar', 1554, 2198),
+  hisui: mapAsset('hisui', 1280, 711),
+  paldea: mapAsset('paldea', 1280, 905),
 };
+
+function mapAsset(id: RegionId, width: number, height: number): RegionMapAsset {
+  const file = `/maps/${id}.webp`;
+  return {
+    file,
+    width,
+    height,
+    srcset: `/maps/${id}-960.webp 960w, ${file} ${width}w`,
+    credit: 'Bulbapedia',
+  };
+}
 
 export function isRegionId(value: string): value is RegionId {
   return REGION_IDS.some((id) => id === value);

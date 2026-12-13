@@ -31,6 +31,12 @@ describe('RegionMap', () => {
     const image = root().querySelector('img') as HTMLImageElement;
 
     expect(image.getAttribute('src')).toBe('/maps/kanto.webp');
+    expect(image.getAttribute('srcset')).toBe('/maps/kanto-960.webp 960w, /maps/kanto.webp 1600w');
+    expect(image.getAttribute('sizes')).toBe(
+      '(max-width: 600px) calc(100vw - 3rem), min(36rem, 42vw)',
+    );
+    expect(image.getAttribute('width')).toBe('1600');
+    expect(image.getAttribute('height')).toBe('1131');
     expect(image.getAttribute('alt')).toBe('Mapa de Kanto');
     expect(root().textContent).toContain('Fonte: Bulbapedia');
     expect(root().querySelector('.projected')?.textContent).toContain('Locais da região');
