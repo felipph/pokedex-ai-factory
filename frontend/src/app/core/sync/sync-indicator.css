@@ -1,0 +1,24 @@
+:host {
+  display: block;
+  flex: 0 0 auto;
+}
+
+a.sync-indicator {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+a.sync-indicator:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.sync-indicator:not(.is-on) .led-red,
+.sync-indicator:not(.is-on) .led-yellow,
+.sync-indicator:not(.is-on) .led-green {
+  background: #292524;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 12%);
+  animation: none;
+}

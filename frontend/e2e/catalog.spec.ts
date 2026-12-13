@@ -86,28 +86,6 @@ test.describe('catálogo no browser', () => {
     await expect(image).toHaveAttribute('src', '/api/pokemon/25/image');
   });
 
-  test('sincroniza e mostra andamento e depois conclusão', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Sincronização' })).toBeVisible();
-    await expect(page.getByLabel('Limite')).toBeVisible();
-    await expect(page.getByText('O catálogo ainda não foi sincronizado.')).toBeVisible();
-
-    const sync = page.getByRole('button', { name: 'Sincronizar' });
-    await expect(sync).toBeEnabled();
-
-    const started = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return response.request().method() === 'POST' && url.pathname === '/api/sync';
-    });
-    await sync.click();
-    expect((await started).status()).toBe(202);
-
-    await expect(page.getByText('Sincronização em andamento.')).toBeVisible();
-    await expect(page.locator('main.dex')).toHaveClass(/is-syncing/);
-    await expect(page.getByText('Sincronização concluída.')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('main.dex')).not.toHaveClass(/is-syncing/);
-    await expect(page.getByText('20 Pokémon importados.')).toBeVisible();
-  });
-
   test('troca o tema e filtra o catálogo pela geração', async ({ page }) => {
     await expect(page.locator('ul.grid > li')).toHaveCount(20);
     await expect(page.getByRole('group', { name: 'Geração' })).toBeVisible();

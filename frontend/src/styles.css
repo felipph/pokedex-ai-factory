@@ -239,7 +239,10 @@ body {
 
 .dex.is-syncing .led-red,
 .dex.is-syncing .led-yellow,
-.dex.is-syncing .led-green {
+.dex.is-syncing .led-green,
+.sync-indicator.is-on .led-red,
+.sync-indicator.is-on .led-yellow,
+.sync-indicator.is-on .led-green {
   box-shadow:
     0 0 0 2px #fff,
     0 0 10px currentColor;
@@ -363,15 +366,20 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .dex.is-syncing .led-red,
   .dex.is-syncing .led-yellow,
-  .dex.is-syncing .led-green {
+  .dex.is-syncing .led-green,
+  .sync-indicator.is-on .led-red,
+  .sync-indicator.is-on .led-yellow,
+  .sync-indicator.is-on .led-green {
     animation: led-pulse 1.1s ease-in-out infinite;
   }
 
-  .dex.is-syncing .led-yellow {
+  .dex.is-syncing .led-yellow,
+  .sync-indicator.is-on .led-yellow {
     animation-delay: 0.15s;
   }
 
-  .dex.is-syncing .led-green {
+  .dex.is-syncing .led-green,
+  .sync-indicator.is-on .led-green {
     animation-delay: 0.3s;
   }
 }

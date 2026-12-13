@@ -2,12 +2,14 @@ import { appConfig } from './app.config';
 import { routes } from './app.routes';
 import { PokemonDetail } from './features/detail/pokemon-detail';
 import { PokemonList } from './features/catalog/pokemon-list';
+import { SyncPage } from './features/sync/sync-page';
 
 describe('appConfig', () => {
-  it('registers the shell providers, the catalog route and the detail route', () => {
+  it('registers the shell providers and the catalog, detail and sync routes', () => {
     expect(routes).toEqual([
       { path: '', component: PokemonList },
       { path: 'pokemon/:nationalNumber', component: PokemonDetail },
+      { path: 'sync', component: SyncPage },
     ]);
     expect(appConfig.providers).toHaveLength(3);
   });
