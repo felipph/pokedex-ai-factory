@@ -31,19 +31,39 @@ export function catalogGenerations(id: GenerationId): number[] | null {
   return [Number(id)];
 }
 
+const GENERATION_STORAGE_KEY = 'pokedex.generation';
+
+function storedGeneration(): GenerationId {
+  try {
+    const value = localStorage.getItem(GENERATION_STORAGE_KEY);
+    return value != null && isGenerationId(value) ? value : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function storeGeneration(value: GenerationId): void {
+  try {
+    localStorage.setItem(GENERATION_STORAGE_KEY, value);
+  } catch {
+    // Storage ausente ou bloqueado. A seleção em memória continua valendo.
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class GenerationSelection {
   private readonly changes = new Subject<GenerationId>();
 
   /** Emits after a generation actually changes. The initial value is not replayed. */
   readonly changed$ = this.changes.asObservable();
-  readonly current = signal<GenerationId>('all');
+  readonly current = signal<GenerationId>(storedGeneration());
 
   select(value: string): void {
     if (!isGenerationId(value) || value === this.current()) {
       return;
     }
     this.current.set(value);
+    storeGeneration(value);
     this.changes.next(value);
   }
 }

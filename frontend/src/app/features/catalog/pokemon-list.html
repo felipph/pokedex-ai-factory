@@ -20,10 +20,10 @@
 
     <div class="field">
       <label for="pokemon-type">Tipo</label>
-      <select id="pokemon-type" name="type" [value]="type()" (change)="onType($event)">
-        <option value="">Todos os tipos</option>
+      <select id="pokemon-type" name="type" (change)="onType($event)">
+        <option value="" [selected]="type() === ''">Todos os tipos</option>
         @for (typeName of types(); track typeName) {
-          <option [value]="typeName">{{ typeName }}</option>
+          <option [value]="typeName" [selected]="typeName === type()">{{ typeName }}</option>
         }
       </select>
     </div>
@@ -46,7 +46,12 @@
       <ul class="grid">
         @for (item of items(); track item.nationalNumber) {
           <li>
-            <a [routerLink]="['/pokemon', item.nationalNumber]">
+            <a
+              [href]="itemUrl(item.nationalNumber)"
+              [class.is-selected]="isSelected(item.nationalNumber)"
+              [attr.aria-current]="isSelected(item.nationalNumber) ? 'true' : null"
+              (click)="openItem(item.nationalNumber, $event)"
+            >
               <img [src]="item.imageUrl" alt="" />
               <span class="number">#{{ item.nationalNumber }}</span>
               <span class="name">{{ item.name }}</span>

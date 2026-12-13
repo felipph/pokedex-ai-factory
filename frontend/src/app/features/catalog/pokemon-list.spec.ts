@@ -1,12 +1,21 @@
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { PokemonPage } from '../../core/api/catalog.models';
 import { GenerationSelection } from '../../core/generation/generation';
+import { DexControls } from '../../core/navigation/dex-controls.service';
+import { SyncCatalogRefresh } from '../../core/sync/sync-catalog-refresh';
 import { TYPE_BADGE_COLORS } from '../../shared/type-badge';
 import { pokemonListItem, pokemonPage } from '../../../testing/catalog-fixtures';
 import { PokemonList } from './pokemon-list';
+
+@Component({ selector: 'app-detail-stub', template: '' })
+class DetailStub {}
 
 function page(items: PokemonPage['items'], totalPages = items.length > 0 ? 1 : 0): PokemonPage {
   return pokemonPage({ items, totalElements: items.length, totalPages });
@@ -18,27 +27,37 @@ const pikachu = pokemonListItem({
   name: 'pikachu',
   types: ['electric'],
 });
+const charmander = pokemonListItem({ nationalNumber: 4, name: 'charmander', types: ['fire'] });
+const squirtle = pokemonListItem({ nationalNumber: 7, name: 'squirtle', types: ['water'] });
 
 describe('PokemonList', () => {
-  let fixture: ComponentFixture<PokemonList>;
   let http: HttpTestingController;
+  let harness: RouterTestingHarness;
 
   beforeEach(async () => {
+    localStorage.clear();
+    if (typeof Element.prototype.scrollIntoView !== 'function') {
+      Element.prototype.scrollIntoView = () => {};
+    }
     await TestBed.configureTestingModule({
-      imports: [PokemonList],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: '', component: PokemonList },
+          { path: 'pokemon/:nationalNumber', component: DetailStub },
+        ]),
+        provideLocationMocks(),
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
     http.verify();
+    localStorage.clear();
+    vi.restoreAllMocks();
   });
-
-  function create(): HTMLElement {
-    fixture = TestBed.createComponent(PokemonList);
-    return fixture.nativeElement as HTMLElement;
-  }
 
   function request(url: string) {
     return http.expectOne((candidate) => candidate.method === 'GET' && candidate.url === url);
@@ -59,12 +78,21 @@ describe('PokemonList', () => {
     typesRequest.flush(types);
   }
 
-  async function settle(): Promise<void> {
-    await fixture.whenStable();
+  async function open(url = '/'): Promise<HTMLElement> {
+    harness = await RouterTestingHarness.create(url);
+    return harness.routeNativeElement!;
   }
 
-  async function render(body: PokemonPage, types: string[] | 'error'): Promise<HTMLElement> {
-    const compiled = create();
+  async function settle(): Promise<void> {
+    await harness.fixture.whenStable();
+  }
+
+  async function render(
+    url: string,
+    body: PokemonPage,
+    types: string[] | 'error',
+  ): Promise<HTMLElement> {
+    const compiled = await open(url);
     flushInitial(body, types);
     await settle();
     return compiled;
@@ -89,8 +117,14 @@ describe('PokemonList', () => {
     await settle();
   }
 
+  function pagerButton(compiled: HTMLElement, label: string): HTMLButtonElement {
+    return [...compiled.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes(label),
+    ) as HTMLButtonElement;
+  }
+
   it('shows a loading status before the catalog responds', async () => {
-    const compiled = create();
+    const compiled = await open();
     await settle();
 
     expect(compiled.querySelector('[role="status"]')?.textContent).toContain(
@@ -104,7 +138,7 @@ describe('PokemonList', () => {
   });
 
   it('shows the unsynced empty state when the catalog and its types are empty', async () => {
-    const compiled = await render(page([]), []);
+    const compiled = await render('/', page([]), []);
 
     expect(compiled.textContent).toContain('Nenhum Pokémon sincronizado.');
     expect(compiled.textContent).not.toContain('Não foi possível carregar o catálogo.');
@@ -118,7 +152,7 @@ describe('PokemonList', () => {
   });
 
   it('renders the national number, english name, english types and the local image', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass', 'poison']);
+    const compiled = await render('/', page([bulbasaur]), ['grass', 'poison']);
     const link = compiled.querySelector('a') as HTMLAnchorElement;
     const image = compiled.querySelector('img') as HTMLImageElement;
 
@@ -139,7 +173,7 @@ describe('PokemonList', () => {
 
   it('colors every official type on the card', async () => {
     const types = Object.keys(TYPE_BADGE_COLORS);
-    const compiled = await render(page([{ ...bulbasaur, types }]), types);
+    const compiled = await render('/', page([{ ...bulbasaur, types }]), types);
     const badges = [...compiled.querySelectorAll('.type-badge')];
 
     expect(badges).toHaveLength(18);
@@ -149,14 +183,15 @@ describe('PokemonList', () => {
     }
   });
 
-  it('sends the whole query text when Buscar is clicked', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass']);
+  it('commits the trimmed query when Buscar is clicked and does not search while typing', async () => {
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
     await typeQuery(compiled, '  025 ');
+    http.expectNone((candidate) => candidate.url === '/api/pokemon');
     (compiled.querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await settle();
 
     const list = request('/api/pokemon');
-    expect(list.request.params.get('q')).toBe('  025 ');
+    expect(list.request.params.get('q')).toBe('025');
     expect(list.request.params.get('type')).toBe('');
     expect(list.request.params.get('page')).toBe('0');
     list.flush(page([bulbasaur]));
@@ -164,7 +199,7 @@ describe('PokemonList', () => {
   });
 
   it('submits the same query when the form receives Enter', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass']);
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
     await typeQuery(compiled, 'pika chu');
     await submitSearch(compiled);
 
@@ -177,7 +212,7 @@ describe('PokemonList', () => {
   });
 
   it('sends the selected type and keeps the committed query with it', async () => {
-    const compiled = await render(page([bulbasaur, pikachu], 1), ['electric', 'grass']);
+    const compiled = await render('/', page([bulbasaur, pikachu], 1), ['electric', 'grass']);
     await typeQuery(compiled, 'pika');
     await chooseType(compiled, 'electric');
 
@@ -201,10 +236,8 @@ describe('PokemonList', () => {
   });
 
   it('asks for the next page in zero-based paging and labels it in one-based form', async () => {
-    const compiled = await render(page([bulbasaur], 2), ['grass']);
-    const next = [...compiled.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Próxima'),
-    ) as HTMLButtonElement;
+    const compiled = await render('/', page([bulbasaur], 2), ['grass']);
+    const next = pagerButton(compiled, 'Próxima');
 
     expect(next.disabled).toBe(false);
     next.click();
@@ -218,9 +251,7 @@ describe('PokemonList', () => {
     await settle();
 
     expect(compiled.querySelector('nav')?.textContent).toContain('Página 2');
-    const previous = [...compiled.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Anterior'),
-    ) as HTMLButtonElement;
+    const previous = pagerButton(compiled, 'Anterior');
     expect(previous.disabled).toBe(false);
     previous.click();
     await settle();
@@ -233,7 +264,7 @@ describe('PokemonList', () => {
   });
 
   it('does not use the empty-catalog text when the listing request fails', async () => {
-    const compiled = create();
+    const compiled = await open();
     const list = request('/api/pokemon');
     list.flush({ message: 'falha' }, { status: 500, statusText: 'Server Error' });
     request('/api/pokemon/types').flush([]);
@@ -248,7 +279,7 @@ describe('PokemonList', () => {
   });
 
   it('still lists pokemon when the type catalog fails', async () => {
-    const compiled = await render(page([pikachu]), 'error');
+    const compiled = await render('/', page([pikachu]), 'error');
 
     expect(compiled.querySelector('.name')?.textContent).toContain('pikachu');
     expect(compiled.querySelectorAll('#pokemon-type option')).toHaveLength(1);
@@ -256,14 +287,14 @@ describe('PokemonList', () => {
   });
 
   it('shows a miss instead of the unsynced text when types exist but the page is empty', async () => {
-    const compiled = await render(page([]), ['electric']);
+    const compiled = await render('/', page([]), ['electric']);
 
     expect(compiled.textContent).toContain('Nenhum Pokémon encontrado.');
     expect(compiled.textContent).not.toContain('Nenhum Pokémon sincronizado.');
   });
 
   it('ignores an older page response after a newer request', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass']);
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
     await typeQuery(compiled, 'bulba');
     await submitSearch(compiled);
     await typeQuery(compiled, 'pika');
@@ -284,7 +315,7 @@ describe('PokemonList', () => {
   });
 
   it('ignores an older failed response after a newer request', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass']);
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
     await typeQuery(compiled, 'bulba');
     await submitSearch(compiled);
     await typeQuery(compiled, 'pika');
@@ -301,10 +332,8 @@ describe('PokemonList', () => {
   });
 
   it('resets paging when the filter changes and disables the next page on a single page', async () => {
-    const compiled = await render(page([bulbasaur], 2), ['grass', 'electric']);
-    [...compiled.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Próxima'))!
-      .click();
+    const compiled = await render('/', page([bulbasaur], 2), ['grass', 'electric']);
+    pagerButton(compiled, 'Próxima').click();
     await settle();
     const next = request('/api/pokemon');
     next.flush({ ...page([pikachu], 2), page: 1 });
@@ -317,18 +346,13 @@ describe('PokemonList', () => {
     filtered.flush(page([bulbasaur], 1));
     await settle();
 
-    const nextAgain = [...compiled.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Próxima'),
-    ) as HTMLButtonElement;
-    expect(nextAgain.disabled).toBe(true);
+    expect(pagerButton(compiled, 'Próxima').disabled).toBe(true);
     expect(compiled.querySelector('nav')?.textContent).toContain('Página 1');
   });
 
   it('sends generation, resets the page, and omits it again for Todas', async () => {
-    const compiled = await render(page([bulbasaur], 2), ['grass', 'electric']);
-    [...compiled.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Próxima'))!
-      .click();
+    const compiled = await render('/', page([bulbasaur], 2), ['grass', 'electric']);
+    pagerButton(compiled, 'Próxima').click();
     await settle();
     const next = request('/api/pokemon');
     expect(next.request.params.get('page')).toBe('1');
@@ -358,7 +382,7 @@ describe('PokemonList', () => {
   });
 
   it('loads generations 5 through 9 together for Gen 5+', async () => {
-    const compiled = await render(page([bulbasaur]), ['grass']);
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
     TestBed.inject(GenerationSelection).select('5');
     await settle();
 
@@ -388,11 +412,280 @@ describe('PokemonList', () => {
   });
 
   it('offers every catalog type after Todos os tipos', async () => {
-    const compiled = await render(page([bulbasaur]), ['electric', 'grass']);
+    const compiled = await render('/', page([bulbasaur]), ['electric', 'grass']);
     const options = [...compiled.querySelectorAll('#pokemon-type option')].map(
       (option) => option.textContent,
     );
 
     expect(options).toEqual(['Todos os tipos', 'electric', 'grass']);
+  });
+
+  it('loads a deep link into the fields, the generation and the api request', async () => {
+    const compiled = await open('/?q=pika&type=electric&gen=1&page=2&sel=25');
+    const list = request('/api/pokemon');
+    expect(list.request.params.get('q')).toBe('pika');
+    expect(list.request.params.get('type')).toBe('electric');
+    expect(list.request.params.get('generation')).toBe('1');
+    expect(list.request.params.get('page')).toBe('1');
+    list.flush(page([pikachu]));
+    request('/api/pokemon/types').flush(['electric', 'grass']);
+    await settle();
+
+    expect((compiled.querySelector('#pokemon-query') as HTMLInputElement).value).toBe('pika');
+    expect((compiled.querySelector('#pokemon-type') as HTMLSelectElement).value).toBe('electric');
+    expect(compiled.querySelector('nav')?.textContent).toContain('Página 2');
+    expect(TestBed.inject(GenerationSelection).current()).toBe('1');
+    expect(localStorage.getItem('pokedex.generation')).toBe('1');
+    expect(compiled.querySelector('a')?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('sem gen na URL usa a seleção atual e escreve gen na URL', async () => {
+    TestBed.inject(GenerationSelection).select('3');
+    await open('/');
+    const list = request('/api/pokemon');
+    expect(list.request.params.get('generation')).toBe('3');
+    expect(list.request.params.get('page')).toBe('0');
+    list.flush(page([bulbasaur]));
+    request('/api/pokemon/types').flush(['grass']);
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('gen=3');
+    expect(TestBed.inject(Router).url).not.toMatch(/[?&]gen=all/);
+    expect(TestBed.inject(GenerationSelection).current()).toBe('3');
+    expect(localStorage.getItem('pokedex.generation')).toBe('3');
+  });
+
+  it('does not open A when sel is outside the current page', async () => {
+    const compiled = await open('/?page=2&sel=1');
+    const list = request('/api/pokemon');
+    expect(list.request.params.get('page')).toBe('1');
+    list.flush({ ...page([pikachu], 2), page: 1 });
+    request('/api/pokemon/types').flush(['electric']);
+    await settle();
+
+    expect(TestBed.inject(DexControls).press('a')).toBe(false);
+    expect(TestBed.inject(Router).url).not.toContain('/pokemon/');
+    expect(compiled.querySelector('a[href="/pokemon/25"]')).not.toBeNull();
+    expect(compiled.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('updates the url with replaceUrl when the search, type or page changes', async () => {
+    const compiled = await render('/', page([bulbasaur], 2), ['electric', 'grass']);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+    await typeQuery(compiled, 'pika');
+    await submitSearch(compiled);
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({
+        replaceUrl: true,
+        queryParams: expect.objectContaining({ q: 'pika', page: null }),
+      }),
+    );
+    request('/api/pokemon').flush(page([pikachu], 2));
+    await settle();
+
+    await chooseType(compiled, 'electric');
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({
+        replaceUrl: true,
+        queryParams: expect.objectContaining({ q: 'pika', type: 'electric' }),
+      }),
+    );
+    request('/api/pokemon').flush(page([pikachu], 2));
+    await settle();
+
+    pagerButton(compiled, 'Próxima').click();
+    await settle();
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({
+        replaceUrl: true,
+        queryParams: expect.objectContaining({ page: 2 }),
+      }),
+    );
+    request('/api/pokemon').flush({ ...page([pikachu], 2), page: 1 });
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('page=2');
+    expect(TestBed.inject(Router).url).toContain('q=pika');
+    expect(TestBed.inject(Router).url).toContain('type=electric');
+  });
+
+  it('moves aria-current with the arrows and opens the selection on A', async () => {
+    const compiled = await render('/', page([bulbasaur, pikachu]), ['grass', 'electric']);
+    const controls = TestBed.inject(DexControls);
+    const router = TestBed.inject(Router);
+
+    expect(controls.press('a')).toBe(false);
+    expect(router.url).toBe('/');
+
+    controls.press('right');
+    await settle();
+    const links = () => [...compiled.querySelectorAll('ul.grid a')];
+    expect(links()[0].getAttribute('aria-current')).toBe('true');
+    expect(links()[0].classList.contains('is-selected')).toBe(true);
+    expect(router.url).toContain('sel=1');
+    http.expectNone((candidate) => candidate.url === '/api/pokemon');
+
+    controls.press('up');
+    await settle();
+    expect(links()[0].getAttribute('aria-current')).toBe('true');
+
+    controls.press('right');
+    await settle();
+    expect(links()[1].getAttribute('aria-current')).toBe('true');
+    expect(links()[0].getAttribute('aria-current')).toBeNull();
+
+    controls.press('a');
+    await settle();
+    expect(router.url).toBe('/pokemon/25');
+  });
+
+  it('moves down by the items that share the first row', async () => {
+    const compiled = await render('/', page([bulbasaur, pikachu, charmander, squirtle]), [
+      'fire',
+      'water',
+      'grass',
+      'electric',
+    ]);
+    const rows = [...compiled.querySelectorAll('ul.grid > li')] as HTMLElement[];
+    rows.forEach((row, index) => {
+      Object.defineProperty(row, 'offsetTop', { configurable: true, value: index < 2 ? 0 : 40 });
+    });
+
+    const controls = TestBed.inject(DexControls);
+    controls.press('down');
+    await settle();
+    controls.press('down');
+    await settle();
+
+    expect(compiled.querySelector('a[href="/pokemon/4"]')?.getAttribute('aria-current')).toBe(
+      'true',
+    );
+  });
+
+  it('selects the far edge after the d-pad changes page', async () => {
+    const compiled = await render('/', page([bulbasaur], 2), ['grass']);
+    const controls = TestBed.inject(DexControls);
+
+    controls.press('right');
+    await settle();
+    controls.press('right');
+    await settle();
+
+    const next = request('/api/pokemon');
+    expect(next.request.params.get('page')).toBe('1');
+    next.flush({ ...page([pikachu], 2), page: 1 });
+    await settle();
+    expect(compiled.querySelector('a[href="/pokemon/25"]')?.getAttribute('aria-current')).toBe(
+      'true',
+    );
+    expect(TestBed.inject(Router).url).toContain('page=2');
+    expect(TestBed.inject(Router).url).toContain('sel=25');
+
+    controls.press('left');
+    await settle();
+    const back = request('/api/pokemon');
+    expect(back.request.params.get('page')).toBe('0');
+    back.flush(page([bulbasaur, pikachu], 2));
+    await settle();
+    expect(compiled.querySelector('a[href="/pokemon/25"]')?.getAttribute('aria-current')).toBe(
+      'true',
+    );
+  });
+
+  it('does not steal focus when the url has no selection', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const compiled = await render('/', page([bulbasaur, pikachu]), ['electric']);
+
+    expect(scroll).not.toHaveBeenCalled();
+    expect(focus).not.toHaveBeenCalled();
+    expect(compiled.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('scrolls and focuses the selected item after a deep link loads', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+    const compiled = await open('/?sel=25');
+    flushInitial(page([bulbasaur, pikachu]), ['electric']);
+    await settle();
+
+    const link = compiled.querySelector('a[href="/pokemon/25"]') as HTMLAnchorElement;
+    expect(link.getAttribute('aria-current')).toBe('true');
+    expect(scroll).toHaveBeenCalledWith({ block: 'center' });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus.mock.instances).toContain(link);
+  });
+
+  it('records sel on the list entry before a click opens the detail', async () => {
+    const compiled = await render('/', page([bulbasaur, pikachu]), ['grass']);
+    const replace = vi.spyOn(TestBed.inject(Location), 'replaceState');
+
+    (compiled.querySelector('a[href="/pokemon/25"]') as HTMLAnchorElement).click();
+    await settle();
+
+    const recorded = replace.mock.calls.map((call) =>
+      call[1] ? `${call[0]}?${call[1]}` : String(call[0]),
+    );
+    expect(recorded.some((url) => url.includes('sel=25'))).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/pokemon/25');
+  });
+
+  it('leaves modified clicks to the browser', async () => {
+    const compiled = await render('/', page([bulbasaur]), ['grass']);
+    const link = compiled.querySelector('a') as HTMLAnchorElement;
+    link.addEventListener('click', (event) => event.preventDefault(), { capture: true });
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    await settle();
+
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('keeps the filtered url when B has no history', async () => {
+    const compiled = await open('/?q=pika&type=electric&gen=1&page=2&sel=25');
+    const list = request('/api/pokemon');
+    list.flush(page([pikachu]));
+    request('/api/pokemon/types').flush(['electric']);
+    await settle();
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    TestBed.inject(DexControls).press('b');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    const url = TestBed.inject(Router).url;
+    expect(url).toContain('q=pika');
+    expect(url).toContain('type=electric');
+    expect(url).toContain('gen=1');
+    expect(url).toContain('page=2');
+    expect(url).toContain('sel=25');
+    expect(compiled.querySelector('h2')?.textContent).toContain('Catálogo');
+  });
+
+  it('reloads the first page when the catalog refresh fires', async () => {
+    const compiled = await render('/', page([bulbasaur], 2), ['grass']);
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await settle();
+    const samePage = request('/api/pokemon');
+    expect(samePage.request.params.get('page')).toBe('0');
+    samePage.flush(page([bulbasaur], 2));
+    request('/api/pokemon/types').flush(['grass']);
+    await settle();
+
+    pagerButton(compiled, 'Próxima').click();
+    await settle();
+    request('/api/pokemon').flush({ ...page([pikachu], 2), page: 1 });
+    await settle();
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await settle();
+    const reset = request('/api/pokemon');
+    expect(reset.request.params.get('page')).toBe('0');
+    reset.flush(page([bulbasaur], 2));
+    request('/api/pokemon/types').flush(['grass']);
+    await settle();
+    expect(compiled.querySelector('nav')?.textContent).toContain('Página 1');
   });
 });

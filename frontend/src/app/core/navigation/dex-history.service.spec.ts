@@ -79,13 +79,33 @@ describe('DexHistory', () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
-  it('back() goes home when the stack is at the root', () => {
+  it('back() leaves the list alone when there is no history, including filters', async () => {
+    await router.navigateByUrl('/?q=pika&type=electric&gen=1&page=2&sel=25', {
+      replaceUrl: true,
+    });
+    expect(history.canGoBack()).toBe(false);
     const back = vi.spyOn(location, 'back');
     const navigate = vi.spyOn(router, 'navigateByUrl');
 
     history.back();
 
+    expect(back).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(router.url).toContain('q=pika');
+    expect(router.url).toContain('type=electric');
+    expect(router.url).toContain('gen=1');
+    expect(router.url).toContain('page=2');
+    expect(router.url).toContain('sel=25');
+  });
+
+  it('back() goes home from another route when there is no history', async () => {
+    await router.navigateByUrl('/sync', { replaceUrl: true });
     expect(history.canGoBack()).toBe(false);
+    const back = vi.spyOn(location, 'back');
+    const navigate = vi.spyOn(router, 'navigateByUrl');
+
+    history.back();
+
     expect(back).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/');
   });
