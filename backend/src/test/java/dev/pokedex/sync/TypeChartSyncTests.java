@@ -2,9 +2,8 @@ package dev.pokedex.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import dev.pokedex.catalog.TypeMatchup;
-import dev.pokedex.catalog.TypeMatchupId;
+import dev.pokedex.catalog.domain.TypeMatchup;
+import dev.pokedex.catalog.domain.TypeMatchupId;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;

@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
 import okio.Buffer;
+import dev.pokedex.sync.client.PokeApiClient;
 
 final class FakePokeApi extends Dispatcher {
 

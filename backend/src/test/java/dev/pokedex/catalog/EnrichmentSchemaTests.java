@@ -2,7 +2,6 @@ package dev.pokedex.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +13,19 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import dev.pokedex.catalog.domain.CatalogSlotId;
+import dev.pokedex.catalog.domain.EncounterVersionId;
+import dev.pokedex.catalog.domain.Pokemon;
+import dev.pokedex.catalog.domain.PokemonEncounter;
+import dev.pokedex.catalog.repository.PokemonEncounterRepository;
+import dev.pokedex.catalog.domain.PokemonEncounterVersion;
+import dev.pokedex.catalog.repository.PokemonEncounterVersionRepository;
+import dev.pokedex.catalog.domain.PokemonMove;
+import dev.pokedex.catalog.repository.PokemonMoveRepository;
+import dev.pokedex.catalog.repository.PokemonRepository;
+import dev.pokedex.catalog.domain.TypeMatchup;
+import dev.pokedex.catalog.domain.TypeMatchupId;
+import dev.pokedex.catalog.repository.TypeMatchupRepository;
 
 @SpringBootTest
 @Testcontainers

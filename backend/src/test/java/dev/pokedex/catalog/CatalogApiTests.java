@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +22,25 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import dev.pokedex.catalog.domain.CatalogSlotId;
+import dev.pokedex.catalog.domain.EncounterVersionId;
+import dev.pokedex.catalog.domain.Pokemon;
+import dev.pokedex.catalog.domain.PokemonAbility;
+import dev.pokedex.catalog.repository.PokemonAbilityRepository;
+import dev.pokedex.catalog.domain.PokemonEncounter;
+import dev.pokedex.catalog.repository.PokemonEncounterRepository;
+import dev.pokedex.catalog.domain.PokemonEncounterVersion;
+import dev.pokedex.catalog.repository.PokemonEncounterVersionRepository;
+import dev.pokedex.catalog.domain.PokemonMove;
+import dev.pokedex.catalog.repository.PokemonMoveRepository;
+import dev.pokedex.catalog.repository.PokemonRepository;
+import dev.pokedex.catalog.domain.PokemonStat;
+import dev.pokedex.catalog.repository.PokemonStatRepository;
+import dev.pokedex.catalog.domain.PokemonType;
+import dev.pokedex.catalog.repository.PokemonTypeRepository;
+import dev.pokedex.catalog.domain.TypeMatchup;
+import dev.pokedex.catalog.domain.TypeMatchupId;
+import dev.pokedex.catalog.repository.TypeMatchupRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc

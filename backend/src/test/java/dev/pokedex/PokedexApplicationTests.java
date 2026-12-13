@@ -1,7 +1,6 @@
 package dev.pokedex;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;

@@ -3,16 +3,15 @@ package dev.pokedex.sync;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import dev.pokedex.catalog.Pokemon;
-import dev.pokedex.catalog.PokemonAbilityRepository;
-import dev.pokedex.catalog.PokemonEncounterRepository;
-import dev.pokedex.catalog.PokemonEncounterVersionRepository;
-import dev.pokedex.catalog.PokemonMoveRepository;
-import dev.pokedex.catalog.PokemonRepository;
-import dev.pokedex.catalog.PokemonStatRepository;
-import dev.pokedex.catalog.PokemonTypeRepository;
-import dev.pokedex.catalog.TypeMatchupRepository;
+import dev.pokedex.catalog.domain.Pokemon;
+import dev.pokedex.catalog.repository.PokemonAbilityRepository;
+import dev.pokedex.catalog.repository.PokemonEncounterRepository;
+import dev.pokedex.catalog.repository.PokemonEncounterVersionRepository;
+import dev.pokedex.catalog.repository.PokemonMoveRepository;
+import dev.pokedex.catalog.repository.PokemonRepository;
+import dev.pokedex.catalog.repository.PokemonStatRepository;
+import dev.pokedex.catalog.repository.PokemonTypeRepository;
+import dev.pokedex.catalog.repository.TypeMatchupRepository;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +33,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import dev.pokedex.sync.service.SyncPublisher;
+import dev.pokedex.sync.domain.SyncState;
+import dev.pokedex.sync.repository.SyncStateRepository;
+import dev.pokedex.sync.domain.SyncStatus;
 
 @SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
