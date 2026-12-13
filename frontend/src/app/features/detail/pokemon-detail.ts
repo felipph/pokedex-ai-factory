@@ -2,11 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  PokemonApiService,
-  type PokemonDetail as PokemonDetailData,
-} from '../core/pokemon-api.service';
-import { typeBadgeColors } from '../core/type-badge';
+import { CatalogApiService } from '../../core/api/catalog-api.service';
+import { type PokemonDetail as PokemonDetailData } from '../../core/api/catalog.models';
+import { typeBadgeColors } from '../../shared/type-badge';
 import {
   DETAIL_TABS,
   STAT_MAX,
@@ -43,7 +41,7 @@ function nationalNumberFrom(raw: string | null): number | null {
   styleUrl: './pokemon-detail.css',
 })
 export class PokemonDetail {
-  private readonly api = inject(PokemonApiService);
+  private readonly api = inject(CatalogApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
 

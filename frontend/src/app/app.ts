@@ -1,9 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { GenerationSelect } from './generation/generation-select';
-import { GenerationSelection } from './generation/generation';
-import { SyncActivity } from './sync/sync-activity';
-import { SyncPanel } from './sync/sync-panel';
+import { GenerationSelect } from './core/generation/generation-select';
+import { GenerationSelection } from './core/generation/generation';
+import { SyncActivity } from './core/sync/sync-activity';
+import { SyncPanel } from './features/sync/sync-panel';
 
 @Component({
   imports: [RouterOutlet, SyncPanel, GenerationSelect],

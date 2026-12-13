@@ -1,10 +1,11 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { PokemonApiService, PokemonPage } from '../core/pokemon-api.service';
-import { typeBadgeColors } from '../core/type-badge';
-import { catalogGenerations, GenerationSelection } from '../generation/generation';
-import { SyncCatalogRefresh } from '../sync/sync-catalog-refresh';
+import { CatalogApiService } from '../../core/api/catalog-api.service';
+import { PokemonPage } from '../../core/api/catalog.models';
+import { catalogGenerations, GenerationSelection } from '../../core/generation/generation';
+import { SyncCatalogRefresh } from '../../core/sync/sync-catalog-refresh';
+import { typeBadgeColors } from '../../shared/type-badge';
 
 type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
 
@@ -15,7 +16,7 @@ type CatalogView = 'loading' | 'error' | 'unsynced' | 'empty' | 'list';
   styleUrl: './pokemon-list.css',
 })
 export class PokemonList {
-  private readonly api = inject(PokemonApiService);
+  private readonly api = inject(CatalogApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly syncRefresh = inject(SyncCatalogRefresh);
   private readonly generations = inject(GenerationSelection);

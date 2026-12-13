@@ -3,24 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
+import { pokemonPage } from '../testing/catalog-fixtures';
+import { syncStatus } from '../testing/sync-fixtures';
 import { App } from './app';
 import { routes } from './app.routes';
-import { GenerationSelection } from './generation/generation';
-import { SYNC_STATUS_POLL } from './sync/sync-status-poll';
+import { GenerationSelection } from './core/generation/generation';
+import { SYNC_STATUS_POLL } from './core/sync/sync-status-poll';
 
-const idleStatus = {
-  state: 'IDLE',
-  finishedAt: null,
-  message: null,
-  importedCount: null,
-};
-
-const runningStatus = {
-  state: 'RUNNING',
-  finishedAt: null,
-  message: null,
-  importedCount: null,
-};
+const idleStatus = syncStatus();
+const runningStatus = syncStatus({ state: 'RUNNING' });
 
 function flushInitialRequests(
   http: HttpTestingController,
@@ -32,7 +23,7 @@ function flushInitialRequests(
     } else if (req.request.url === '/api/pokemon/types') {
       req.flush(['grass']);
     } else {
-      req.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+      req.flush(pokemonPage());
     }
   }
 }
@@ -124,7 +115,7 @@ describe('App', () => {
     const pending = http.match((request) => request.url === '/api/pokemon');
     expect(pending.some((request) => request.request.params.get('generation') === '1')).toBe(true);
     for (const request of pending) {
-      request.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+      request.flush(pokemonPage());
     }
     await fixture.whenStable();
     fixture.detectChanges();
@@ -138,7 +129,7 @@ describe('App', () => {
     const restored = http.match((request) => request.url === '/api/pokemon');
     expect(restored.some((request) => !request.request.params.has('generation'))).toBe(true);
     for (const request of restored) {
-      request.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+      request.flush(pokemonPage());
     }
     await fixture.whenStable();
     fixture.detectChanges();

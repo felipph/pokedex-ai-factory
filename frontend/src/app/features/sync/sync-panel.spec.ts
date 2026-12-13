@@ -2,34 +2,20 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { SyncStatus } from '../core/pokemon-api.service';
-import { SyncActivity } from './sync-activity';
-import { SyncCatalogRefresh } from './sync-catalog-refresh';
+import { SyncActivity } from '../../core/sync/sync-activity';
+import { SyncCatalogRefresh } from '../../core/sync/sync-catalog-refresh';
+import { SYNC_POLL_INTERVAL_MS, SYNC_STATUS_POLL } from '../../core/sync/sync-status-poll';
+import { syncStatus } from '../../../testing/sync-fixtures';
 import { SyncPanel } from './sync-panel';
-import { SYNC_POLL_INTERVAL_MS, SYNC_STATUS_POLL } from './sync-status-poll';
 
-const idle: SyncStatus = {
-  state: 'IDLE',
-  finishedAt: null,
-  message: null,
-  importedCount: null,
-};
-
-const running: SyncStatus = {
-  state: 'RUNNING',
-  finishedAt: null,
-  message: null,
-  importedCount: null,
-};
-
+const idle = syncStatus();
+const running = syncStatus({ state: 'RUNNING' });
 const finishedAt = '2026-06-01T15:30:00.000Z';
-
-const success: SyncStatus = {
+const success = syncStatus({
   state: 'SUCCESS',
   finishedAt,
-  message: null,
   importedCount: 151,
-};
+});
 
 describe('SyncPanel', () => {
   let poll: Subject<number>;

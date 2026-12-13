@@ -8,9 +8,6 @@ import {
   mapKind,
   nextTab,
   orderedMoves,
-  readablePlace,
-  regionKey,
-  regionLabel,
   regionsOf,
   statBarPercent,
   statLabel,
@@ -47,18 +44,6 @@ describe('detail model', () => {
     expect(generationLabel(0)).toBe('Geração desconhecida');
     expect(generationLabel(1.5)).toBe('Geração desconhecida');
     expect(generationLabel(10)).toBe('Geração desconhecida');
-  });
-
-  it('turns slugs into readable place and version names', () => {
-    expect(readablePlace('pallet-town-area')).toBe('Pallet Town');
-    expect(readablePlace('kanto-route-1-area')).toBe('Rota 1');
-    expect(readablePlace('mt-moon-1f')).toBe('Mt. Moon 1f');
-    expect(readablePlace('leaf-green')).toBe('Leaf Green');
-    expect(regionLabel('kanto')).toBe('Kanto');
-    expect(regionLabel('ultra-space')).toBe('Ultra Space');
-    expect(regionLabel('  ')).toBe('Região desconhecida');
-    expect(regionKey(null)).toBe('desconhecida');
-    expect(regionKey(undefined)).toBe('desconhecida');
   });
 
   it('translates damage classes and falls back for an unknown one', () => {

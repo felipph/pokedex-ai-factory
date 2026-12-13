@@ -2,10 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subscription, catchError, switchMap } from 'rxjs';
-import { PokemonApiService, SyncStatus } from '../core/pokemon-api.service';
-import { SyncActivity } from './sync-activity';
-import { SyncCatalogRefresh } from './sync-catalog-refresh';
-import { SYNC_STATUS_POLL } from './sync-status-poll';
+import { SyncApiService } from '../../core/api/sync-api.service';
+import { SyncStatus } from '../../core/api/sync.models';
+import { SyncActivity } from '../../core/sync/sync-activity';
+import { SyncCatalogRefresh } from '../../core/sync/sync-catalog-refresh';
+import { SYNC_STATUS_POLL } from '../../core/sync/sync-status-poll';
 
 type StatusSource = 'load' | 'trigger' | 'poll';
 
@@ -15,7 +16,7 @@ type StatusSource = 'load' | 'trigger' | 'poll';
   styleUrl: './sync-panel.css',
 })
 export class SyncPanel implements OnInit {
-  private readonly api = inject(PokemonApiService);
+  private readonly api = inject(SyncApiService);
   private readonly refresh = inject(SyncCatalogRefresh);
   private readonly activity = inject(SyncActivity);
   private readonly destroyRef = inject(DestroyRef);
@@ -48,7 +49,7 @@ export class SyncPanel implements OnInit {
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.activity.setRunning(false));
     this.api
-      .syncStatus()
+      .status()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (status) => this.applyStatus(status, 'load'),
@@ -73,7 +74,7 @@ export class SyncPanel implements OnInit {
     this.submitting.set(true);
     this.actionError.set(null);
     this.api
-      .triggerSync(this.limit())
+      .trigger(this.limit())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (status) => {
@@ -112,7 +113,7 @@ export class SyncPanel implements OnInit {
     this.pollSub = this.pollTicks
       .pipe(
         switchMap(() =>
-          this.api.syncStatus().pipe(
+          this.api.status().pipe(
             catchError((error: unknown) => {
               this.actionError.set(
                 messageFrom(error, 'Não foi possível consultar o status da sincronização.'),

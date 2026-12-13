@@ -1,37 +1,33 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { PokemonApiService, PokemonDetail, PokemonPage, SyncStatus } from './pokemon-api.service';
+import { pokemonDetail, pokemonListItem, pokemonPage } from '../../../testing/catalog-fixtures';
+import { CatalogApiService } from './catalog-api.service';
+import { PokemonDetail, PokemonPage } from './catalog.models';
 
 function entry(nationalNumber: number, name: string): PokemonPage['items'][number] {
-  return {
-    nationalNumber,
-    name,
-    types: ['grass'],
-    imageUrl: `/api/pokemon/${nationalNumber}/image`,
-  };
+  return pokemonListItem({ nationalNumber, name, types: ['grass'] });
 }
 
 function slice(page: number, totalElements: number, items: PokemonPage['items']): PokemonPage {
-  return { page, size: 2, totalElements, totalPages: Math.ceil(totalElements / 2), items };
+  return pokemonPage({
+    page,
+    size: 2,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 2),
+    items,
+  });
 }
 
-const running: SyncStatus = {
-  state: 'RUNNING',
-  finishedAt: null,
-  message: null,
-  importedCount: null,
-};
-
-describe('PokemonApiService', () => {
-  let service: PokemonApiService;
+describe('CatalogApiService', () => {
+  let service: CatalogApiService;
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    service = TestBed.inject(PokemonApiService);
+    service = TestBed.inject(CatalogApiService);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -54,32 +50,24 @@ describe('PokemonApiService', () => {
           candidate.params.get('type') === type,
       );
       generations.push(row.generation);
-      request.flush({
-        page: 0,
-        size: 2,
-        totalElements: row.totalElements,
-        totalPages: row.totalElements === 0 ? 0 : Math.ceil(row.totalElements / 2),
-        items: row.items,
-      });
+      request.flush(
+        pokemonPage({
+          size: 2,
+          totalElements: row.totalElements,
+          totalPages: row.totalElements === 0 ? 0 : Math.ceil(row.totalElements / 2),
+          items: row.items,
+        }),
+      );
     }
     return generations;
   }
 
   it('requests the catalog page with page, q and type', () => {
-    const page: PokemonPage = {
-      page: 0,
-      size: 20,
+    const page = pokemonPage({
       totalElements: 1,
       totalPages: 1,
-      items: [
-        {
-          nationalNumber: 25,
-          name: 'pikachu',
-          types: ['electric'],
-          imageUrl: '/api/pokemon/25/image',
-        },
-      ],
-    };
+      items: [pokemonListItem({ nationalNumber: 25, name: 'pikachu', types: ['electric'] })],
+    });
     let body: PokemonPage | undefined;
 
     service.list(0, 'pika', 'electric').subscribe((value) => {
@@ -101,7 +89,7 @@ describe('PokemonApiService', () => {
       (request) => request.method === 'GET' && request.url === '/api/pokemon',
     );
     expect(filtered.request.urlWithParams).toBe('/api/pokemon?page=0&q=&type=&generation=4');
-    filtered.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+    filtered.flush(pokemonPage());
 
     service.list(1, 'pika', 'electric', null).subscribe();
     const all = http.expectOne(
@@ -109,14 +97,14 @@ describe('PokemonApiService', () => {
     );
     expect(all.request.params.has('generation')).toBe(false);
     expect(all.request.params.get('page')).toBe('1');
-    all.flush({ page: 1, size: 20, totalElements: 0, totalPages: 0, items: [] });
+    all.flush(pokemonPage({ page: 1 }));
 
     service.list(0, '', '', []).subscribe();
     const empty = http.expectOne(
       (request) => request.method === 'GET' && request.url === '/api/pokemon',
     );
     expect(empty.request.params.has('generation')).toBe(false);
-    empty.flush({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+    empty.flush(pokemonPage());
   });
 
   it('merges generations 5 through 9 and keeps later pages reachable', () => {
@@ -217,7 +205,7 @@ describe('PokemonApiService', () => {
       { generation: '5', totalElements: 1, items: [entry(495, 'snivy')] },
       { generation: '6', totalElements: 0, items: [] },
     ]);
-    expect(past).toEqual({ page: 3, size: 2, totalElements: 1, totalPages: 1, items: [] });
+    expect(past).toEqual(pokemonPage({ page: 3, size: 2, totalElements: 1, totalPages: 1 }));
 
     let empty: PokemonPage | undefined;
     service.list(0, '', '', [5, 6]).subscribe((value) => {
@@ -227,20 +215,19 @@ describe('PokemonApiService', () => {
       const request = http.expectOne(
         (candidate) => candidate.params.get('generation') === generation,
       );
-      request.flush({ page: 0, size: 0, totalElements: 0, totalPages: 0, items: [] });
+      request.flush(pokemonPage({ size: 0 }));
     }
-    expect(empty).toEqual({ page: 0, size: 20, totalElements: 0, totalPages: 0, items: [] });
+    expect(empty).toEqual(pokemonPage());
   });
 
   it('requests one pokemon by national number', () => {
-    const detail: PokemonDetail = {
+    const detail: PokemonDetail = pokemonDetail({
       nationalNumber: 25,
       name: 'pikachu',
       types: ['electric'],
       stats: [{ name: 'hp', value: 35 }],
       abilities: [{ name: 'static', hidden: false }],
-      imageUrl: '/api/pokemon/25/image',
-    };
+    });
     let body: PokemonDetail | undefined;
 
     service.detail(25).subscribe((value) => {
@@ -273,56 +260,5 @@ describe('PokemonApiService', () => {
     expect(req.request.urlWithParams).toBe('/api/pokemon/types');
     req.flush(['electric', 'grass']);
     expect(body).toEqual(['electric', 'grass']);
-  });
-
-  it('requests the sync status', () => {
-    const status: SyncStatus = {
-      state: 'IDLE',
-      finishedAt: null,
-      message: null,
-      importedCount: null,
-    };
-    let body: SyncStatus | undefined;
-
-    service.syncStatus().subscribe((value) => {
-      body = value;
-    });
-
-    const req = http.expectOne(
-      (request) => request.method === 'GET' && request.url === '/api/sync',
-    );
-    expect(req.request.urlWithParams).toBe('/api/sync');
-    req.flush(status);
-    expect(body).toEqual(status);
-  });
-
-  it('posts /api/sync with the limit text when the field is filled', () => {
-    for (const limit of ['151', 'all']) {
-      let body: SyncStatus | undefined;
-      service.triggerSync(limit).subscribe((value) => {
-        body = value;
-      });
-
-      const req = http.expectOne(
-        (request) => request.method === 'POST' && request.url === '/api/sync',
-      );
-      expect(req.request.body).toBeNull();
-      expect(req.request.urlWithParams).toBe(`/api/sync?limit=${limit}`);
-      req.flush(running);
-      expect(body).toEqual(running);
-    }
-  });
-
-  it('omits limit on POST /api/sync when the field is empty', () => {
-    for (const limit of [undefined, null, '']) {
-      service.triggerSync(limit).subscribe();
-
-      const req = http.expectOne(
-        (request) => request.method === 'POST' && request.url === '/api/sync',
-      );
-      expect(req.request.params.has('limit')).toBe(false);
-      expect(req.request.urlWithParams).toBe('/api/sync');
-      req.flush(running);
-    }
   });
 });
