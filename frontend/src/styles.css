@@ -223,6 +223,7 @@ body {
 }
 
 .dex-page {
+  min-width: 0;
   animation: dex-page-in var(--dex-transition) ease-out both;
 }
 

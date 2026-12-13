@@ -113,3 +113,108 @@
   display: inline;
   margin-left: -0.4rem;
 }
+
+.dex[data-style='rby'] app-pokemon-detail .layout {
+  display: block;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .layout > img {
+  display: none;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .dex-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin: 0.2rem 0 0.55rem;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .dex-page-indicator,
+.dex[data-style='rby'] app-pokemon-detail .dex-page-title {
+  margin: 0;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .dex-page-indicator::before {
+  content: '◀ ';
+}
+
+.dex[data-style='rby'] app-pokemon-detail .dex-page-indicator::after {
+  content: ' ▶';
+}
+
+.dex[data-style='rby'] app-pokemon-detail .tabs {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .tabs button,
+.dex[data-style='rby'] app-pokemon-detail .places li,
+.dex[data-style='rby'] app-pokemon-detail .stat-meter,
+.dex[data-style='rby'] app-pokemon-detail .stat-fill,
+.dex[data-style='rby'] .maps-page .region-nav a,
+.dex[data-style='rby'] .region-map {
+  border-radius: 0;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .tabs button {
+  min-height: 2.25rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dex[data-style='rby'] app-pokemon-detail .tabs button[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--screen);
+}
+
+.dex[data-style='rby'] .maps-page .dex-page-title,
+.dex[data-style='rby'] app-sync-page .dex-page-title {
+  text-transform: uppercase;
+}
+
+.dex[data-style='rby'] .maps-page .region-nav a {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.dex[data-style='rby'] .maps-page .region-nav a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--screen);
+}
+
+.dex[data-style='rby'] .pokemon-link::before {
+  content: '▶';
+  visibility: hidden;
+  flex: 0 0 auto;
+}
+
+.dex[data-style='rby'] .pokemon-link[aria-current='true'] {
+  background: var(--ink);
+  color: var(--screen);
+}
+
+.dex[data-style='rby'] .pokemon-link[aria-current='true']::before {
+  visibility: visible;
+}
+
+.dex[data-style='rby'] .pokemon-link[aria-current='true'] .dex-entry-number,
+.dex[data-style='rby'] .pokemon-link[aria-current='true'] .dex-entry-name {
+  color: inherit;
+}
+
+.dex[data-style='rby'] app-sync-page section {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.dex[data-style='rby'] .region-map {
+  gap: 0.65rem;
+}

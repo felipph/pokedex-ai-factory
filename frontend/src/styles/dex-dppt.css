@@ -34,9 +34,7 @@
   min-height: 8.5rem;
   border: 4px solid var(--screen-edge);
   border-radius: 0.85rem;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 55%), transparent 40%),
-    var(--panel);
+  background: linear-gradient(180deg, rgb(255 255 255 / 55%), transparent 40%), var(--panel);
 }
 
 .dex[data-style='dppt'] .dex-screen .dex-list-preview img {
@@ -68,4 +66,97 @@
     min-height: 0;
     padding: 0.35rem 0.15rem;
   }
+}
+
+.dex[data-style='dppt']:has(app-pokemon-detail .dex-pages) {
+  position: relative;
+}
+
+.dex[data-style='dppt']:has(app-pokemon-detail .dex-pages) app-pokemon-detail .dex-page {
+  display: contents;
+}
+
+.dex[data-style='dppt']:has(app-pokemon-detail .dex-pages) .dex-controls {
+  padding-top: 6.75rem;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-entry .name {
+  font-size: 1.35rem;
+  text-transform: capitalize;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-pages {
+  position: absolute;
+  z-index: 2;
+  left: 2.35rem;
+  right: 2.35rem;
+  bottom: 6.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem 0.7rem;
+  color: var(--control-ink);
+  background: var(--screen-2);
+  border: 4px solid #0f172a;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 3px #1d4ed8;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-page-indicator,
+.dex[data-style='dppt'] app-pokemon-detail .dex-page-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-pages .tabs {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-pages .tabs button {
+  min-width: 0;
+  padding: 0.25rem 0.15rem;
+  border-radius: 0.7rem;
+  border-color: #1d4ed8;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.dex[data-style='dppt'] app-pokemon-detail .dex-pages .tabs button[aria-selected='true'] {
+  background: #1d4ed8;
+  color: #f8fafc;
+  border-color: #eff6ff;
+  box-shadow: none;
+}
+
+.dex[data-style='dppt'] .maps-page .region-nav a,
+.dex[data-style='dppt'] app-sync-page section {
+  border-width: 3px;
+  border-color: var(--screen-edge);
+  border-radius: 0.85rem;
+}
+
+.dex[data-style='dppt'] .pokemon-link::before {
+  content: '▶';
+  visibility: hidden;
+  flex: 0 0 auto;
+}
+
+.dex[data-style='dppt'] .pokemon-link[aria-current='true'] {
+  background: var(--screen-2);
+  color: var(--control-ink);
+}
+
+.dex[data-style='dppt'] .pokemon-link[aria-current='true']::before {
+  visibility: visible;
+}
+
+.dex[data-style='dppt'] .pokemon-link[aria-current='true'] .dex-entry-number,
+.dex[data-style='dppt'] .pokemon-link[aria-current='true'] .dex-entry-name {
+  color: inherit;
 }

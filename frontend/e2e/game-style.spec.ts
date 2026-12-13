@@ -1,8 +1,5 @@
-import { mkdir } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { installCatalogApi } from './catalog-api';
-
-const SHOTS = '/tmp/pkx-34-styles';
 
 const OPTIONS = [
   { label: 'Todas', style: 'bw', gen: null, shot: 'bw' },
@@ -11,6 +8,14 @@ const OPTIONS = [
   { label: 'Gen 3 Hoenn', style: 'rse', gen: '3', shot: 'rse' },
   { label: 'Gen 4 Sinnoh', style: 'dppt', gen: '4', shot: 'dppt' },
   { label: 'Gen 5+ Unova/Moderna', style: 'bw', gen: '5', shot: null },
+] as const;
+
+const STYLES = [
+  { label: 'Gen 1 Kanto', style: 'rby' },
+  { label: 'Gen 2 Johto', style: 'gsc' },
+  { label: 'Gen 3 Hoenn', style: 'rse' },
+  { label: 'Gen 4 Sinnoh', style: 'dppt' },
+  { label: 'Todas', style: 'bw' },
 ] as const;
 
 interface CatalogItem {
@@ -47,9 +52,13 @@ async function blur(page: Page): Promise<void> {
 }
 
 async function columns(page: Page): Promise<string> {
-  return page
-    .locator('ul.dex-list')
-    .evaluate((list) => getComputedStyle(list).gridTemplateColumns);
+  return page.locator('ul.dex-list').evaluate((list) => getComputedStyle(list).gridTemplateColumns);
+}
+
+async function overflows(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
 }
 
 async function choose(page: Page, label: string): Promise<void> {
@@ -65,6 +74,36 @@ async function choose(page: Page, label: string): Promise<void> {
   await input.check();
   await listed;
   await expect(page.locator('ul.dex-list')).toBeVisible();
+}
+
+async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const png = await page
+    .locator('main.dex')
+    .screenshot({ path: testInfo.outputPath(`${name}.png`) });
+  await testInfo.attach(name, { body: png, contentType: 'image/png' });
+}
+
+function channel(value: number): number {
+  const scaled = value / 255;
+  return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(color: string): number {
+  const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (match == null) {
+    throw new Error(`cor inesperada: ${color}`);
+  }
+  return (
+    0.2126 * channel(Number(match[1])) +
+    0.7152 * channel(Number(match[2])) +
+    0.0722 * channel(Number(match[3]))
+  );
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 test.describe('estilos de jogo', () => {
@@ -94,14 +133,42 @@ test.describe('estilos de jogo', () => {
         }),
       });
     });
+    await page.route('**/api/regions/*/locations', async (route) => {
+      const region = new URL(route.request().url()).pathname.split('/').at(-2) ?? 'kanto';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          region,
+          locations:
+            region === 'kanto'
+              ? [
+                  {
+                    locationArea: 'viridian-forest-area',
+                    pokemon: [
+                      {
+                        nationalNumber: 25,
+                        name: 'pikachu',
+                        imageUrl: '/api/pokemon/25/image',
+                        maxChance: 5,
+                        versionNames: ['yellow'],
+                      },
+                    ],
+                  },
+                ]
+              : [],
+        }),
+      });
+    });
   });
 
   test.afterEach(() => {
     expect(forbidden).toEqual([]);
   });
 
-  test('data-style, layout entre rby e bw, viewport 390 e setas no rby', async ({ page }) => {
-    await mkdir(SHOTS, { recursive: true });
+  test('data-style, layout entre rby e bw, viewport 390 e setas no rby', async ({
+    page,
+  }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
     await expect(page.locator('ul.dex-list > li').first()).toBeVisible();
@@ -136,6 +203,16 @@ test.describe('estilos de jogo', () => {
         await expect(page.locator('.dex-list-preview')).toBeVisible();
         await expect(page.locator('.dex-list-preview img')).toBeVisible();
       }
+      if (option.style === 'gsc') {
+        const colors = await page.locator('.dex-list-preview .dex-list-number').evaluate((node) => {
+          const preview = node.closest('.dex-list-preview');
+          return {
+            color: getComputedStyle(node).color,
+            background: preview == null ? '' : getComputedStyle(preview).backgroundColor,
+          };
+        });
+        expect(contrastRatio(colors.color, colors.background)).toBeGreaterThanOrEqual(4.5);
+      }
       if (option.style === 'dppt') {
         expect(tracks.split(' ').filter((track) => track.length > 0)).toHaveLength(3);
       }
@@ -143,7 +220,7 @@ test.describe('estilos de jogo', () => {
         await expect(page.locator('ul.dex-list img').first()).toBeHidden();
       }
       if (option.shot != null) {
-        await page.locator('main.dex').screenshot({ path: `${SHOTS}/${option.shot}.png` });
+        await shot(page, testInfo, option.shot);
       }
     }
 
@@ -155,10 +232,7 @@ test.describe('estilos de jogo', () => {
     for (const option of OPTIONS) {
       await choose(page, option.label);
       await expect(page.locator('main.dex')).toHaveAttribute('data-style', option.style);
-      const overflows = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-      );
-      expect(overflows).toBe(false);
+      expect(await overflows(page)).toBe(false);
     }
 
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -172,5 +246,60 @@ test.describe('estilos de jogo', () => {
     await expect(page).toHaveURL(/sel=2/);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/pokemon\/2$/);
+  });
+
+  test('detalhe, mapas e sync acompanham o estilo sem overflow', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    for (const option of STYLES) {
+      await page.goto('/');
+      await choose(page, option.label);
+      await page.goto('/pokemon/25');
+      await expect(page.locator('main.dex')).toHaveAttribute('data-style', option.style);
+      await expect(page.locator('[role="meter"]').first()).toBeVisible();
+      await expect(page.locator('.dex-page-indicator')).toHaveText('1/4');
+      await shot(page, testInfo, `${option.style}-detail-1`);
+
+      await blur(page);
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.dex-page-indicator')).toHaveText('2/4');
+      await expect(page.getByRole('heading', { name: 'Fraquezas 2×' })).toBeVisible();
+      await shot(page, testInfo, `${option.style}-detail-2`);
+
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.dex-page-indicator')).toHaveText('3/4');
+      await expect(page.getByRole('cell', { name: 'Thunder Shock' })).toBeVisible();
+      await shot(page, testInfo, `${option.style}-detail-3`);
+
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.dex-page-indicator')).toHaveText('4/4');
+      await expect(page.locator('.region-map-figure img, .region-map-unavailable')).toBeVisible();
+      await expect(page.getByText('Viridian Forest')).toBeVisible();
+      await shot(page, testInfo, `${option.style}-detail-4`);
+
+      await page.goto('/maps/kanto');
+      await expect(page.locator('main.dex')).toHaveAttribute('data-style', option.style);
+      await expect(page.locator('a.pokemon-link[aria-current="true"]')).toBeVisible();
+      await expect(page.locator('.region-map-figure img, .region-map-unavailable')).toBeVisible();
+      await shot(page, testInfo, `${option.style}-maps`);
+
+      await page.goto('/sync');
+      await expect(page.locator('main.dex')).toHaveAttribute('data-style', option.style);
+      await expect(page.getByRole('heading', { name: 'Sincronização' })).toBeVisible();
+      await expect(page.getByLabel('Limite')).toBeVisible();
+      await shot(page, testInfo, `${option.style}-sync`);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/maps/kanto');
+      await expect(page.locator('main.dex')).toHaveAttribute('data-style', option.style);
+      await expect(page.locator('.region-map-figure img, .region-map-unavailable')).toBeVisible();
+      expect(await overflows(page)).toBe(false);
+
+      await page.goto('/sync');
+      await expect(page.getByLabel('Limite')).toBeVisible();
+      expect(await overflows(page)).toBe(false);
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
   });
 });

@@ -16,12 +16,12 @@
     }
     @case ('ready') {
       @if (pokemon(); as detail) {
-        <article class="layout">
+        <article class="layout" [attr.data-page]="page()">
           <img [src]="detail.imageUrl" alt="" />
           <div class="sheet">
-            <h2 id="detail-title">
-              <span class="number">{{ formatNumber(detail.nationalNumber) }}</span>
-              <span class="name">{{ detail.name }}</span>
+            <h2 id="detail-title" class="dex-entry">
+              <span class="number dex-entry-number">{{ formatNumber(detail.nationalNumber) }}</span>
+              <span class="name dex-entry-name">{{ detail.name }}</span>
             </h2>
             <p class="generation">{{ generationText(detail.generation) }}</p>
             <ul class="types">
@@ -37,25 +37,41 @@
               }
             </ul>
 
-            <div
-              class="tabs"
-              role="tablist"
-              aria-label="Seções do Pokémon"
-              (keydown)="onTabKey($event)"
-            >
-              @for (item of detailPages; track item.id) {
-                <button
-                  type="button"
-                  role="tab"
-                  [id]="'tab-' + item.id"
-                  [attr.aria-selected]="page() === item.id"
-                  [attr.aria-controls]="page() === item.id ? 'panel-' + item.id : null"
-                  [attr.tabindex]="page() === item.id ? 0 : -1"
-                  (click)="selectPage(item.id)"
-                >
-                  {{ item.label }}
-                </button>
-              }
+            <div class="dex-pages">
+              <p class="dex-page-indicator">
+                @for (item of detailPages; track item.id; let index = $index) {
+                  @if (page() === item.id) {
+                    {{ index + 1 }}/{{ detailPages.length }}
+                  }
+                }
+              </p>
+              <p class="dex-page-title" aria-hidden="true">
+                @for (item of detailPages; track item.id) {
+                  @if (page() === item.id) {
+                    {{ item.label }}
+                  }
+                }
+              </p>
+              <div
+                class="tabs"
+                role="tablist"
+                aria-label="Seções do Pokémon"
+                (keydown)="onTabKey($event)"
+              >
+                @for (item of detailPages; track item.id) {
+                  <button
+                    type="button"
+                    role="tab"
+                    [id]="'tab-' + item.id"
+                    [attr.aria-selected]="page() === item.id"
+                    [attr.aria-controls]="page() === item.id ? 'panel-' + item.id : null"
+                    [attr.tabindex]="page() === item.id ? 0 : -1"
+                    (click)="selectPage(item.id)"
+                  >
+                    {{ item.label }}
+                  </button>
+                }
+              </div>
             </div>
 
             <div

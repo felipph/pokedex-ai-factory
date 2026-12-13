@@ -3,9 +3,9 @@
   aria-labelledby="sync-panel-title"
   [attr.aria-busy]="syncDisabled() ? 'true' : null"
 >
-  <h2 id="sync-panel-title">Sincronização</h2>
+  <h2 id="sync-panel-title" class="dex-page-title">Sincronização</h2>
 
-  <form (submit)="onSubmit($event)">
+  <form class="dex-entry" (submit)="onSubmit($event)">
     <div class="sync-controls">
       <div class="sync-field">
         <label for="sync-limit">Limite</label>

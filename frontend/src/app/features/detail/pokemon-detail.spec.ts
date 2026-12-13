@@ -92,6 +92,9 @@ describe('PokemonDetail', () => {
     const back = compiled.querySelector('a') as HTMLAnchorElement;
 
     expect(compiled.querySelector('.number')?.textContent).toContain('#001');
+    expect(compiled.querySelector('.dex-page-indicator')?.textContent?.trim()).toBe('1/4');
+    expect(compiled.querySelector('.dex-page-title')?.textContent?.trim()).toBe('Dados');
+    expect(compiled.querySelector('.dex-entry-number')).not.toBeNull();
     expect(compiled.querySelector('.generation')?.textContent).toContain('Geração desconhecida');
     expect(compiled.querySelector('.name')?.textContent).toContain('bulbasaur');
     expect(compiled.querySelector('.types')?.textContent).toContain('grass');

@@ -15,8 +15,8 @@ type MapsView = 'loading' | 'error' | 'empty' | 'ready';
 
 interface RegionLoad {
   ok: boolean;
+  reason: LoadReason;
   locations: RegionLocation[];
-  selected: number;
 }
 
 type LoadReason = 'route' | 'refresh';
@@ -55,6 +55,8 @@ export class MapsPage {
   protected readonly regionName = regionLabel;
   protected readonly region = signal<RegionId | null>(null);
   protected readonly selected = signal(0);
+  /** Falha de recarga: a lista que já está na tela permanece. */
+  protected readonly refreshFailed = signal(false);
 
   protected readonly entries = computed(() => flattenLocations(this.locations()));
   protected readonly groups = computed(() => groupEntries(this.entries()));
@@ -88,10 +90,17 @@ export class MapsPage {
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
+        if (result.reason === 'refresh' && !result.ok && !this.loading()) {
+          this.refreshFailed.set(true);
+          return;
+        }
+        // A seleção vigente é a do momento da resposta: ela pode ter mudado durante o request.
+        const current = result.reason === 'refresh' ? this.entries()[this.selected()] : undefined;
         this.loading.set(false);
+        this.refreshFailed.set(false);
         this.loadError.set(!result.ok);
         this.locations.set(result.ok ? result.locations : []);
-        this.selected.set(result.selected);
+        this.selected.set(current == null ? 0 : preservedIndex(result.locations, current));
       });
 
     this.controls.bind((command) => this.handle(command), this.destroyRef);
@@ -114,21 +123,21 @@ export class MapsPage {
 
     const keep =
       reason === 'refresh' && this.region() === id && !this.loading() && !this.loadError();
-    const previous = keep ? this.entries()[this.selected()] : undefined;
     this.region.set(id);
     if (!keep) {
       this.loading.set(true);
       this.loadError.set(false);
+      this.refreshFailed.set(false);
       this.locations.set([]);
       this.selected.set(0);
     }
     return this.api.regionLocations(id).pipe(
       map((body) => ({
         ok: true,
+        reason,
         locations: body.locations,
-        selected: previous == null ? 0 : preservedIndex(body.locations, previous),
       })),
-      catchError(() => of({ ok: false, locations: [], selected: 0 })),
+      catchError(() => of({ ok: false, reason, locations: [] as RegionLocation[] })),
     );
   }
 

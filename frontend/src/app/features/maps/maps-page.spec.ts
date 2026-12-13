@@ -285,4 +285,64 @@ describe('MapsPage', () => {
     expect(compiled.textContent).toContain('Nenhum encontro desta região no catálogo local.');
     expect(compiled.textContent).not.toContain('pikachu');
   });
+
+  it('keeps the selection moved while a catalog refresh is in flight', async () => {
+    const compiled = await open('/maps/kanto');
+    await flushRegion('kanto', kanto);
+    const controls = TestBed.inject(DexControls);
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pikachu');
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    expect(controls.press('down')).toBe(true);
+    harness.detectChanges();
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+
+    await flushRegion(
+      'kanto',
+      regionLocations({
+        locations: [
+          regionLocation({
+            pokemon: [
+              regionPokemon({
+                nationalNumber: 16,
+                name: 'pidgey',
+                maxChance: 50,
+                versionNames: ['red'],
+              }),
+              regionPokemon(),
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(compiled.textContent).not.toContain('Carregando locais.');
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+  });
+
+  it('keeps the list when a catalog refresh fails and signals the failure', async () => {
+    const compiled = await open('/maps/kanto');
+    await flushRegion('kanto', kanto);
+    const controls = TestBed.inject(DexControls);
+    expect(controls.press('down')).toBe(true);
+    harness.detectChanges();
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await flushRegion('kanto', 'error');
+
+    expect(compiled.textContent).toContain('pikachu');
+    expect(compiled.textContent).toContain('pidgey');
+    expect(compiled.textContent).toContain('Viridian Forest');
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+    expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+      'Não foi possível atualizar os locais.',
+    );
+    expect(compiled.textContent).not.toContain('Não foi possível carregar os locais.');
+    expect(compiled.querySelector('section')?.getAttribute('aria-busy')).toBeNull();
+
+    TestBed.inject(SyncCatalogRefresh).notify();
+    await flushRegion('kanto', kanto);
+    expect(compiled.querySelector('[role="alert"]')).toBeNull();
+    expect(compiled.querySelector('[aria-current="true"]')?.textContent).toContain('pidgey');
+  });
 });
